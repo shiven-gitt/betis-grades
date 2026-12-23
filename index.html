@@ -28,6 +28,32 @@ button,input,select{font:inherit;color:inherit;border:0;background:none}button,s
 </style>
 <style>/* in Safari the page cannot paint behind the clock, so the light eases out before that edge */
 @media (display-mode:browser) and (max-width:759px){#light{-webkit-mask:linear-gradient(transparent,rgba(0,0,0,.5) 60px,#000 130px);mask:linear-gradient(transparent,rgba(0,0,0,.5) 60px,#000 130px)}}</style>
+<script>window.REL={"art": "?v=fe9d6eb3", "data": "?v=b87d51f9"}</script>
+<script type="application/json" id="files">{"beti/dark/B.webp?v=fe9d6eb3": "1dfae2d0", "beti/dark/eti.webp?v=fe9d6eb3": "95c560d8", "beti/dark/glow.webp?v=fe9d6eb3": "1bbdc4f7", "beti/dark/ink.webp?v=fe9d6eb3": "3aa23202", "beti/dark/logo.webp?v=fe9d6eb3": "194b1d07", "beti/dark/name.webp?v=fe9d6eb3": "4679d1f0", "beti/dark/orb.webp?v=fe9d6eb3": "3b15cd29", "beti/light/B.webp?v=fe9d6eb3": "9aaac69c", "beti/light/eti.webp?v=fe9d6eb3": "431950b6", "beti/light/glow.webp?v=fe9d6eb3": "2f7b9165", "beti/light/ink.webp?v=fe9d6eb3": "342e0a8b", "beti/light/logo.webp?v=fe9d6eb3": "3195a90e", "beti/light/name.webp?v=fe9d6eb3": "fac022b3", "beti/light/orb.webp?v=fe9d6eb3": "3b15cd29", "data.json?v=b87d51f9": "b87d51f9", "glass.js?v=f2829389": "f2829389", "bar.js?v=aa4c7490": "aa4c7490", "intro.js?v=768be9f2": "768be9f2", "app.js?v=416a2507": "416a2507"}</script>
+<meta name="version" content="30e40066">
+<script>/* The page opens from the saved copy at once. While it loads, sw.js asks the server for a newer release; if there is one,
+   switch to it before the opening starts. Gives up quickly on a slow connection, and never interrupts someone who has begun. */
+(() => {
+  const mine = '30e40066', sw = navigator.serviceWorker; let left = 0;
+  const check = () => new Promise(go => {
+    if (!sw || !sw.controller) return go();
+    let over = false, timer = setTimeout(end, 1200);
+    function end() { if (over) return; over = true; clearTimeout(timer); removeEventListener('pointerdown', end, true); go(); }
+    addEventListener('pointerdown', end, true);
+    const pipe = new MessageChannel();
+    pipe.port1.onmessage = ({data}) => {
+      if (over) return; clearTimeout(timer);
+      if (data === 'newer') { timer = setTimeout(end, 6000); return; }
+      let again = true; try { again = sessionStorage.getItem('beti-release') === data; if (data) sessionStorage.setItem('beti-release', data); } catch {}
+      if (!data || data === mine || again) return end();
+      timer = setTimeout(end, 4000); location.reload();
+    };
+    sw.controller.postMessage('release', [pipe.port2]);
+  });
+  window.fresh = check();
+  /* coming back after a while counts as opening it again */
+  document.addEventListener('visibilitychange', () => { if (document.hidden) left = Date.now(); else if (left && Date.now() - left > 6e5) check(); });
+})();</script>
 </head>
 <body>
 <style>
@@ -41,7 +67,7 @@ button,input,select{font:inherit;color:inherit;border:0;background:none}button,s
 <script>document.documentElement.classList.add('pre');try{const t=JSON.parse(localStorage.getItem('prism-theme'));if(t)document.documentElement.dataset.theme=t}catch{}</script>
 <div id="intro" role="img" aria-label="Beti"><div class="fly"><div class="word"><div class="cam"><img class="logo" data-g="logo" alt=""><img class="B" data-g="B" alt=""><img class="eti" data-g="eti" alt=""><img class="orb" data-g="orb" alt=""><img class="glow" data-g="glow" alt=""></div></div></div></div>
 <script>/* pearl glass on dark, black glass on light */
-function betiArt(){const t=document.documentElement.dataset.theme,d=t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches;window.ART='beti/'+(d?'dark/':'light/');document.querySelectorAll('img[data-g]').forEach(i=>{const u=ART+i.dataset.g+'.webp';if(i.getAttribute('src')!==u)i.src=u})}
+function betiArt(){const t=document.documentElement.dataset.theme,d=t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches;window.ART='beti/'+(d?'dark/':'light/');document.querySelectorAll('img[data-g]').forEach(i=>{const u=ART+i.dataset.g+'.webp'+(window.REL?REL.art:'');if(i.getAttribute('src')!==u)i.src=u})}
 betiArt();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>betiArt())</script>
 <style>
 #light{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
@@ -194,10 +220,10 @@ td:first-child{font-weight:750}td:last-child{color:var(--soft)}tr.at td{backgrou
 </div>
 <table><thead><tr><th>Grade</th><th>Cutoff</th><th>Highest</th><th>From avg</th></tr></thead><tbody id="tb"></tbody></table>
 </div></dialog>
-<script src="glass.js"></script>
-<script src="bar.js"></script>
-<script src="intro.js"></script>
-<script src="app.js"></script>
+<script src="glass.js?v=f2829389"></script>
+<script src="bar.js?v=aa4c7490"></script>
+<script src="intro.js?v=768be9f2"></script>
+<script src="app.js?v=416a2507"></script>
 <script>/* keep the tab bar clear of the host badge */(()=>{const set=()=>{const f=document.querySelector("body>iframe,html>iframe,body>div>iframe"),r=f&&f.getBoundingClientRect(),n=document.getElementById("tabs").parentElement,on=r&&r.width>40&&r.height>10&&r.bottom>innerHeight-90&&r.left<innerWidth/2+200;document.documentElement.style.setProperty("--lift",on?Math.min(110,Math.max(62,innerHeight-r.top+8))+"px":"0px")};new MutationObserver(set).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});addEventListener("resize",set);addEventListener("load",()=>[300,1500,4000].forEach(t=>setTimeout(set,t)));set()})()</script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>setTimeout(()=>navigator.serviceWorker.register("sw.js"),6000))</script>
 </body>

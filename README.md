@@ -18,7 +18,7 @@ A static site with no build step: open `index.html` through any web server.
 | `bar.js` | The liquid glass tab bar |
 | `intro.js` | The opening animation |
 | `data.json` | Courses, averages and cutoffs |
-| `sw.js` | Offline copy; its version changes with every release |
+| `sw.js` | Offline copy, and a check for a newer release on every open |
 
 ## Data
 

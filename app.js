@@ -446,7 +446,7 @@ let rw = innerWidth; addEventListener('resize', () => { if (innerWidth === rw) r
 window.claude?.hot?.snapshot?.(() => ({tab, pane, dept, sem, q: $('q').value, open: dlg.open ? cur.code : null}));
 async function start(kept) {
   kept = kept || {};
-  try { const r = await fetch('data.json'); if (!r.ok) throw 0; load(await r.json()); }
+  try { const r = await fetch('data.json' + (window.REL ? REL.data : '')); if (!r.ok) throw 0; load(await r.json()); }
   catch { $('wait').textContent = 'Courses did not load. Close and reopen the page.'; return; }
   if (kept.tab) { ({tab, pane = 0, dept = null, sem = ''} = kept); $('q').value = kept.q || ''; setSem(sem); }
   else if (!picks.length && store.get('prism-skip', false)) tab = 'all';

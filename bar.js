@@ -139,20 +139,20 @@ void main(){
     }
     return fonts.get(font);
   }
-  function shapes(svg, box, ops) {
+  function shapes(svg, box, ops, any) {
     const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, k = r.width / (vb?.width || 24), turn = parseFloat(getComputedStyle(svg).rotate) || 0;
     for (const n of svg.children) {
       const s = getComputedStyle(n), g = a => +n.getAttribute(a) || 0; if (s.scale === '0' || +s.opacity === 0) continue;
       let p = null;
       if (n.tagName === 'path') p = new Path2D(n.getAttribute('d')); else { p = new Path2D(); if (n.tagName === 'circle') p.arc(g('cx'), g('cy'), g('r'), 0, 7); else if (p.roundRect) p.roundRect(g('x'), g('y'), g('width'), g('height'), g('rx')); else p.rect(g('x'), g('y'), g('width'), g('height')); }
-      ops.push({k: 'p', p, x: r.left - box.left, y: r.top - box.top, w: r.width, s: k, turn, fill: s.fill !== 'none' && seen(s.fill) ? s.fill : '', stroke: s.stroke !== 'none' && seen(s.stroke) ? s.stroke : '', lw: parseFloat(s.strokeWidth) || 1});
+      ops.push({k: 'p', p, x: r.left - box.left, y: r.top - box.top, w: r.width, s: k, turn, fill: s.fill !== 'none' && (any || seen(s.fill)) ? s.fill : '', stroke: s.stroke !== 'none' && (any || seen(s.stroke)) ? s.stroke : '', lw: parseFloat(s.strokeWidth) || 1});
     }
   }
-  function walk(el, box, ops, top) {
+  function walk(el, box, ops, top, any) {
     const st = look(el); if (st.hide || !st.o) return;
     if (seen(st.bg)) { const r = top ? box : el.getBoundingClientRect(); if (r.width) ops.push({k: 'r', x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height, r: Math.min(st.r, r.height / 2, r.width / 2), c: st.bg}); }
     for (const n of el.childNodes) {
-      if (n.nodeType === 1) { if (n.tagName === 'svg') shapes(n, box, ops); else if (n.tagName !== 'INPUT') walk(n, box, ops); continue; }
+      if (n.nodeType === 1) { if (n.tagName === 'svg') shapes(n, box, ops, any); else if (n.tagName !== 'INPUT') walk(n, box, ops, false, any); continue; }
       if (n.nodeType !== 3) continue;
       const re = /\S+/g; let m;
       while ((m = re.exec(n.data))) {
@@ -219,9 +219,10 @@ void main(){
   /* icons and labels, as a mask */
   function print() {
     const key = [W, H, P].join(); if (key === inkKey) return; inkKey = key; mask.width = cv.width; mask.height = cv.height; m2.clearRect(0, 0, mask.width, mask.height);
-    const keep = nav.style.scale, ops = []; nav.style.scale = '1'; nav.classList.remove('gl'); looks.clear();
-    const box = cv.getBoundingClientRect(); for (const b of [...tabs.querySelectorAll('button'), find]) walk(b, box, ops, true);
-    nav.classList.add('gl'); looks.clear(); nav.style.scale = keep;
+    /* the buttons themselves are transparent, so only shapes and positions are read here, never colours */
+    const keep = nav.style.scale, ops = []; nav.style.scale = '1';
+    const box = cv.getBoundingClientRect(); for (const b of [...tabs.querySelectorAll('button'), find]) walk(b, box, ops, true, true);
+    nav.style.scale = keep;
     draw(m2, ops.filter(o => o.k !== 'r').map(o => ({...o, c: '#fff', fill: o.fill && '#fff', stroke: o.stroke && '#fff'})), P, 0, 0);
     gl.bindTexture(gl.TEXTURE_2D, ink); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mask); gl.generateMipmap(gl.TEXTURE_2D);
   }

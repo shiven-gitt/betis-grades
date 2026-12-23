@@ -225,7 +225,7 @@ function slideWords() {
   const room = $('words').clientWidth - 30, whole = $('strip').scrollWidth * shrink;
   wordX.go(-clamp(b.offsetLeft * shrink - (pane ? 30 : 0), 0, Math.max(0, whole - room)));
 }
-let lastY = 0; const mini = Spring(1, 320, 28, x => $('nav').style.scale = x);
+let lastY = 0; const mini = Spring(1, 320, 28, x => { $('nav').style.scale = x; Bar.kick(60); });
 addEventListener('scroll', () => {
   const y = Math.max(0, scrollY), p = clamp(y / 60, 0, 1), was = shrink;
   shrink = 1 - p * .38; $('head').style.setProperty('--stuck', p); drawWords(); if (p !== clamp(lastY / 60, 0, 1)) slideWords();
@@ -237,10 +237,12 @@ addEventListener('scroll', () => {
 /* ---- moving between views ---- */
 const ORDER = ['mine', 'hum', 'all'];
 let turn = 0;
+/* Chrome can keep a cached style from while the list was disabled behind a sheet, and then ignore taps: a new inline value drops that copy */
+const fresh = () => $('body').style.setProperty('--turn', performance.now() | 0);
 async function leave(dx) {
-  if (calm()) return true; const mine = ++turn;
+  if (calm()) return true; const mine = ++turn; Bar.stir(300);
   const a = $('body').animate([{opacity: 0, transform: `translateX(${dx}px)`}], {duration: 110, easing: 'ease-in', fill: 'forwards'});
-  await a.finished.catch(() => {}); a.cancel(); return mine === turn;
+  await a.finished.catch(() => {}); a.cancel(); fresh(); return mine === turn;
 }
 async function go(next, dir = 0) {
   if (next.tab) { tab = next.tab; placePill(); }
@@ -325,18 +327,18 @@ $('body').addEventListener('touchend', swiped); $('body').addEventListener('touc
 
 /* ---- liquid tab bar: each edge of the drop is its own spring ---- */
 const tabs = $('tabs'), tb = [...tabs.querySelectorAll('button')]; let L, R, lift;
-const drawPill = () => { if (!lift) return; const w = Math.max(30, R.x - L.x), q = clamp(tb[0].offsetWidth / w, .8, 1); $('pill').style.width = w + 'px'; $('pill').style.transform = `translateX(${L.x}px) scale(${1 + (lift.x - 1) * .6},${lift.x * q})`; };
+const drawPill = () => { if (!lift) return; const w = Math.max(30, R.x - L.x), q = clamp(tb[0].offsetWidth / w, .8, 1); $('pill').style.width = w + 'px'; $('pill').style.transform = `translateX(${L.x}px) scale(${1 + (lift.x - 1) * .6},${lift.x * q})`; Bar.pill(L.x, w, lift.x, q); };
 L = Spring(0, 500, 32, drawPill); R = Spring(0, 500, 32, drawPill); lift = Spring(1, 420, 19, drawPill);
 const aim = (l, w) => { const right = l > L.x; (right ? R : L).k(520, 34); (right ? L : R).k(190, 22); L.go(l); R.go(l + w); };
 let placed = false;
 function placePill() {
-  const b = tb[ORDER.indexOf(tab)]; $('pill').style.opacity = b ? 1 : 0; if (!b) return;
+  const b = tb[ORDER.indexOf(tab)]; $('pill').style.opacity = b ? 1 : 0; Bar.show(!!b); Bar.find(tab === 'find'); if (!b) return;
   if (placed) aim(b.offsetLeft, b.offsetWidth); else { L.set(b.offsetLeft); R.set(b.offsetLeft + b.offsetWidth); placed = true; }
 }
-let press = false; const under = x => { const r = tabs.getBoundingClientRect(); return clamp(Math.floor((x - r.left) / r.width * 3), 0, 2); };
-tabs.addEventListener('pointerdown', e => { press = true; tabs.setPointerCapture(e.pointerId); tabs.classList.add('up'); $('pill').style.opacity = 1; mini.go(1); lift.go(1.26); const b = tb[under(e.clientX)]; aim(b.offsetLeft, b.offsetWidth); });
+let press = false, landing = 0; const under = x => { const r = tabs.getBoundingClientRect(); return clamp(Math.floor((x - r.left) / r.width * 3), 0, 2); };
+tabs.addEventListener('pointerdown', e => { press = true; tabs.setPointerCapture(e.pointerId); tabs.classList.add('up'); $('pill').style.opacity = 1; Bar.show(true); mini.go(1); clearTimeout(landing); lift.go(1.32); const b = tb[under(e.clientX)]; aim(b.offsetLeft, b.offsetWidth); });
 tabs.addEventListener('pointermove', e => { if (!press) return; const r = tabs.getBoundingClientRect(), w = tb[0].offsetWidth; aim(clamp(e.clientX - r.left - w / 2, -4, r.width - w + 4), w); tb.forEach((x, i) => x.setAttribute('aria-selected', i === under(e.clientX))); });
-const drop = e => { if (!press) return; press = false; tabs.classList.remove('up'); lift.go(1); if (e.type === 'pointercancel') { placePill(); tb.forEach(x => x.setAttribute('aria-selected', x.dataset.t === tab)); } else toTab(ORDER[under(e.clientX)]); };
+const drop = e => { if (!press) return; press = false; tabs.classList.remove('up'); landing = setTimeout(() => lift.go(1), 170); if (e.type === 'pointercancel') { placePill(); tb.forEach(x => x.setAttribute('aria-selected', x.dataset.t === tab)); } else toTab(ORDER[under(e.clientX)]); };
 tabs.addEventListener('pointerup', drop); tabs.addEventListener('pointercancel', drop);
 tabs.addEventListener('click', e => e.detail === 0 && e.target.dataset.t && toTab(e.target.dataset.t));
 
@@ -365,7 +367,7 @@ function showSem(i, snap) {
   $('tb').innerHTML = G.map((g, j) => { const v = s.grades[j]; if (!v || (v[0] == null && v[1] == null)) return ''; const d = v[0] != null && s.avg != null ? v[0] - s.avg : null; return `<tr class="${j === at ? 'at' : ''}"><td class="n" style="color:${COL[j]}">${g}</td><td class="n">${fmt(v[0])}</td><td class="n">${fmt(v[1])}</td><td class="n">${d == null ? '–' : (d > 0 ? '+' : '') + fmt(d)}</td></tr>`; }).join('') || '<tr><td colspan="4">No cutoffs for this semester</td></tr>';
 }
 const dlg = $('dlg'), sheet = $('sheet'), app = $('app');
-const depth = Spring(0, 300, 32, p => { if (p < .001) { app.style.transform = app.style.transformOrigin = $('nav').style.translate = ''; return; } app.style.transformOrigin = `50% ${scrollY + innerHeight * .4}px`; app.style.transform = `scale(${1 - p * .08})`; $('nav').style.translate = `0 ${p * 170}%`; });
+const depth = Spring(0, 300, 32, p => { Bar.kick(90); if (p < .001) { app.style.transform = app.style.transformOrigin = $('nav').style.translate = ''; return; } app.style.transformOrigin = `50% ${scrollY + innerHeight * .4}px`; app.style.transform = `scale(${1 - p * .08})`; $('nav').style.translate = `0 ${p * 170}%`; });
 const cardFrame = el => { const t = app.style.transform; app.style.transform = ''; const c = el.getBoundingClientRect(); app.style.transform = t; const r = sheet.getBoundingClientRect(); return c.bottom < 0 || c.top > innerHeight ? null : {transform: `translateY(${c.top - r.top}px)`, clipPath: `inset(0px ${Math.max(0, r.right - c.right)}px ${Math.max(0, r.height - c.height)}px ${Math.max(0, c.left - r.left)}px round 26px)`}; };
 const wide = () => ({transform: 'translateY(0px)', clipPath: `inset(0px 0px 0px 0px round ${innerWidth < 760 ? '36px 36px 0px 0px' : '36px'})`});
 let closing = false, source = null;
@@ -394,7 +396,7 @@ function closeSheet(y = 0) {
   try { history.replaceState(null, '', location.pathname + location.search); } catch {}
   const el = source?.isConnected ? source : $('body').querySelector(`.row[data-code="${CSS.escape(cur.code)}"]`);
   const finish = () => {
-    if (!closing) return; closing = false; Glyph.show(false); dlg.close(); dlg.classList.remove('closing'); sheet.getAnimations().forEach(a => a.cancel()); sheet.style.transform = '';
+    if (!closing) return; closing = false; Glyph.show(false); dlg.close(); fresh(); dlg.classList.remove('closing'); sheet.getAnimations().forEach(a => a.cancel()); sheet.style.transform = '';
     if (source) source.style.visibility = ''; source = null; if (el) { el.style.visibility = ''; anim(el, {opacity: 1, transform: 'scale(1.04)'}, BOUNCY); }
   };
   if (calm()) return finish();
@@ -432,7 +434,7 @@ $('grab').addEventListener('pointermove', e => e.pointerType === 'mouse' && drag
 /* ---- theme ripples out of its button ---- */
 const theme = store.get('prism-theme', null); if (theme) document.documentElement.dataset.theme = theme;
 $('theme').addEventListener('click', () => {
-  const b = $('theme').getBoundingClientRect(), next = isDark() ? 'light' : 'dark', flip = () => { document.documentElement.dataset.theme = next; betiArt(); Light.kick(); };
+  const b = $('theme').getBoundingClientRect(), next = isDark() ? 'light' : 'dark', flip = () => { document.documentElement.dataset.theme = next; betiArt(); Light.kick(); Bar.now(); };
   store.set('prism-theme', next); if (!document.startViewTransition || calm()) return flip();
   const at = `at ${b.left + 22}px ${b.top + 22}px`;
   document.startViewTransition(() => { flip(); return new Promise(r => setTimeout(r, 60)); }).ready.then(() => document.documentElement.animate({clipPath: [`circle(0px ${at})`, `circle(${Math.hypot(innerWidth, innerHeight)}px ${at})`]}, {duration: 650, easing: 'cubic-bezier(.3,.7,.2,1)', pseudoElement: '::view-transition-new(root)'})).catch(() => {});

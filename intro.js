@@ -65,7 +65,7 @@ const Intro = (() => {
     add(fly, [{opacity: 1}, {opacity: 0}], {duration: 90, delay: OUT + FLY - 40}).onfinish = gone;
     add(brand.firstElementChild, [{opacity: 0}, {opacity: 1}], {duration: 90, delay: OUT + FLY - 90, fill: 'backwards'});
     add(brand.lastElementChild, [{opacity: 0, transform: 'translateX(-14px)'}, {opacity: 1, transform: 'none'}], {duration: 360, delay: OUT + FLY - 60, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards'});
-    add(box, [{opacity: 1}, {opacity: 1}], {duration: OUT}).onfinish = () => { box.style.pointerEvents = 'none'; Light.spread(0); };
+    add(box, [{opacity: 1}, {opacity: 1}], {duration: OUT}).onfinish = () => { box.style.pointerEvents = 'none'; Light.spread(0); Bar.stir(1900); };
     all.push(...reveal(OUT + 120));
     box.classList.add('go'); document.documentElement.classList.remove('pre');
     box.addEventListener('click', () => all.forEach(a => { if ((a.currentTime ?? 0) < OUT) a.currentTime = OUT; }));

@@ -126,7 +126,7 @@ h2{padding:12px 6px 0}h2 button{display:flex;align-items:center;gap:6px;height:4
 
 <style>
 nav{position:fixed;z-index:20;left:0;right:0;bottom:max(14px + env(safe-area-inset-bottom),var(--lift,0px));display:flex;justify-content:center;gap:10px;pointer-events:none;transform-origin:50% 100%}
-nav::before{content:"";position:absolute;z-index:-1;left:-30vw;right:-30vw;top:0;bottom:-190px;background:linear-gradient(transparent 30px,color-mix(in srgb,var(--bg) 72%,transparent) 110px)}
+nav::before{content:"";position:absolute;z-index:-1;left:-30vw;right:-30vw;top:0;bottom:-190px;background:linear-gradient(transparent 44px,color-mix(in srgb,var(--bg) 72%,transparent) 124px)}
 nav>*{pointer-events:auto}
 nav>.glass{background:var(--clear);-webkit-backdrop-filter:blur(7px) saturate(190%) brightness(var(--lit));backdrop-filter:blur(7px) saturate(190%) brightness(var(--lit))}
 #tabs{position:relative;display:flex;padding:4px;border-radius:34px;width:min(300px,calc(100vw - 104px));touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -137,6 +137,9 @@ nav>.glass{background:var(--clear);-webkit-backdrop-filter:blur(7px) saturate(19
 #tabs.up #pill{background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 1px var(--rim),inset 0 9px 16px rgba(255,255,255,.26),inset 0 -8px 16px rgba(255,255,255,.12),inset 7px 0 12px -6px var(--g2),inset -7px 0 12px -6px var(--g7),0 12px 30px rgba(0,0,0,.35)}
 #find{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;transition:scale .35s cubic-bezier(.3,2,.5,1)}#find:active{scale:.86}
 nav>#find[aria-selected=true]{background:var(--ink);color:var(--bg)}
+/* with bar.js the glass, the drop and the labels are drawn on this canvas; the buttons stay for touch and screen readers */
+#glassbar{--w:min(100vw,calc(min(300px,100vw - 104px) + 136px));position:absolute;left:calc(50% - var(--w)/2);top:-30px;width:var(--w);height:126px}nav>#glassbar{pointer-events:none}
+nav.gl>.glass,nav.gl>#find[aria-selected=true]{background:none;border-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--shade)}nav.gl button{color:transparent!important}nav.gl #pill{visibility:hidden}nav.gl #find:active{scale:none}
 </style>
 <nav id="nav" aria-label="Views">
 <div id="tabs" class="glass" role="tablist"><span id="pill"></span>
@@ -192,6 +195,7 @@ td:first-child{font-weight:750}td:last-child{color:var(--soft)}tr.at td{backgrou
 <table><thead><tr><th>Grade</th><th>Cutoff</th><th>Highest</th><th>From avg</th></tr></thead><tbody id="tb"></tbody></table>
 </div></dialog>
 <script src="glass.js"></script>
+<script src="bar.js"></script>
 <script src="intro.js"></script>
 <script src="app.js"></script>
 <script>/* keep the tab bar clear of the host badge */(()=>{const set=()=>{const f=document.querySelector("body>iframe,html>iframe,body>div>iframe"),r=f&&f.getBoundingClientRect(),n=document.getElementById("tabs").parentElement,on=r&&r.width>40&&r.height>10&&r.bottom>innerHeight-90&&r.left<innerWidth/2+200;document.documentElement.style.setProperty("--lift",on?Math.min(110,Math.max(62,innerHeight-r.top+8))+"px":"0px")};new MutationObserver(set).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});addEventListener("resize",set);addEventListener("load",()=>[300,1500,4000].forEach(t=>setTimeout(set,t)));set()})()</script>

@@ -15,6 +15,7 @@ A static site with no build step: open `index.html` through any web server.
 | --- | --- |
 | `app.js` | Lists, sorting, search and the course sheet |
 | `glass.js` | WebGL background light and glass grade letters |
+| `bar.js` | The liquid glass tab bar |
 | `intro.js` | The opening animation |
 | `data.json` | Courses, averages and cutoffs |
 | `sw.js` | Offline copy; its version changes with every release |

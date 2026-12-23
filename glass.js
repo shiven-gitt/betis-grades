@@ -94,6 +94,7 @@ void main(){
   document.addEventListener('visibilitychange', kick); addEventListener('resize', kick);
   kick();
   return {
+    tone() { const x = (((ph + .14) % 1) + 1) % 1 * 8, i = x | 0; return PAL[i].map((v, k) => v + (PAL[(i + 1) % 8][k] - v) * (x - i)); },
     phase(x) { to = x; kick(); }, spread(v, now) { spTo = v; if (now) sp = v; kick(); }, run(v) { on = v; if (v) kick(); }, kick,
     drop(x, y) { if (still()) return; const h = innerHeight / 2; rip[slot++ % 4] = [(x - innerWidth / 2) / h, y / h, 0]; kick(); }
   };

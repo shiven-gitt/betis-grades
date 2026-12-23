@@ -21,4 +21,4 @@ A static site with no build step: open `index.html` through any web server.
 
 ## Data
 
-Grade data was compiled by Pratyush Goenka for [curve.pilani](https://curve.pilani.online). Elective lists come from the [DVM timetable](https://timetable.bits-dvm.org). Both are used with permission. Past cutoffs don't predict this semester's.
+Elective lists come from the [DVM timetable](https://timetable.bits-dvm.org). Past cutoffs don't predict this semester's.

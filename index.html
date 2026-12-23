@@ -13,10 +13,10 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <style>
 /* Spectrum light on pure black or white; glass is the only material; the grade letter is the one big object. */
-:root{--bg:#fff;--ink:#0c0c10;--soft:#63636e;--panel:rgba(255,255,255,.66);--line:rgba(0,0,0,.09);--glass:rgba(255,255,255,.56);--solid:rgba(250,250,252,.93);--sheet:#fafafc;--rim:#fff;--edge:rgba(0,0,0,.1);--shade:0 10px 30px rgba(0,0,0,.13);
+:root{--bg:#fff;--ink:#0c0c10;--soft:#63636e;--panel:rgba(255,255,255,.66);--line:rgba(0,0,0,.09);--glass:rgba(255,255,255,.56);--solid:rgba(250,250,252,.93);--sheet:#fafafc;--clear:rgba(255,255,255,.2);--lit:1.06;--rim:#fff;--edge:rgba(0,0,0,.1);--shade:0 10px 30px rgba(0,0,0,.13);
 --g0:#7a5cf5;--g1:#3d7bf7;--g2:#12a5cf;--g3:#17b37a;--g4:#8dba22;--g5:#e8ae10;--g6:#f47a1f;--g7:#ec405a;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--ink:#fff;--soft:#a2a2ae;--panel:rgba(30,30,36,.56);--line:rgba(255,255,255,.1);--glass:rgba(70,70,82,.34);--solid:rgba(18,18,22,.94);--sheet:#121216;--rim:rgba(255,255,255,.34);--edge:rgba(255,255,255,.12);--shade:0 14px 38px rgba(0,0,0,.55);color-scheme:dark}}
-:root[data-theme=dark]{--bg:#000;--ink:#fff;--soft:#a2a2ae;--panel:rgba(30,30,36,.56);--line:rgba(255,255,255,.1);--glass:rgba(70,70,82,.34);--solid:rgba(18,18,22,.94);--sheet:#121216;--rim:rgba(255,255,255,.34);--edge:rgba(255,255,255,.12);--shade:0 14px 38px rgba(0,0,0,.55);color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--ink:#fff;--soft:#a2a2ae;--panel:rgba(30,30,36,.56);--line:rgba(255,255,255,.1);--glass:rgba(70,70,82,.34);--solid:rgba(18,18,22,.94);--sheet:#121216;--clear:rgba(120,120,140,.12);--lit:.86;--rim:rgba(255,255,255,.34);--edge:rgba(255,255,255,.12);--shade:0 14px 38px rgba(0,0,0,.55);color-scheme:dark}}
+:root[data-theme=dark]{--bg:#000;--ink:#fff;--soft:#a2a2ae;--panel:rgba(30,30,36,.56);--line:rgba(255,255,255,.1);--glass:rgba(70,70,82,.34);--solid:rgba(18,18,22,.94);--sheet:#121216;--clear:rgba(120,120,140,.12);--lit:.86;--rim:rgba(255,255,255,.34);--edge:rgba(255,255,255,.12);--shade:0 14px 38px rgba(0,0,0,.55);color-scheme:dark}
 html{overflow-x:clip}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0;-webkit-tap-highlight-color:transparent}
 body{font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -126,16 +126,17 @@ h2{padding:12px 6px 0}h2 button{display:flex;align-items:center;gap:6px;height:4
 
 <style>
 nav{position:fixed;z-index:20;left:0;right:0;bottom:max(14px + env(safe-area-inset-bottom),var(--lift,0px));display:flex;justify-content:center;gap:10px;pointer-events:none;transform-origin:50% 100%}
-nav::before{content:"";position:absolute;z-index:-1;left:-30vw;right:-30vw;top:-54px;bottom:-190px;background:linear-gradient(transparent,var(--bg) 92px)}
+nav::before{content:"";position:absolute;z-index:-1;left:-30vw;right:-30vw;top:0;bottom:-190px;background:linear-gradient(transparent 30px,color-mix(in srgb,var(--bg) 72%,transparent) 110px)}
 nav>*{pointer-events:auto}
+nav>.glass{background:var(--clear);-webkit-backdrop-filter:blur(7px) saturate(190%) brightness(var(--lit));backdrop-filter:blur(7px) saturate(190%) brightness(var(--lit))}
 #tabs{position:relative;display:flex;padding:4px;border-radius:34px;width:min(300px,calc(100vw - 104px));touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#tabs button{position:relative;flex:1;height:56px;border-radius:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:620;color:var(--soft);transition:color .2s}
+#tabs button{position:relative;flex:1;height:56px;border-radius:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:640;color:color-mix(in srgb,var(--ink) 78%,transparent);transition:color .2s}
 #tabs button[aria-selected=true]{color:var(--ink)}
 #tabs svg,#find svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 #pill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:30px;background:var(--line);box-shadow:inset 0 1px 1px var(--rim);will-change:transform}
 #tabs.up #pill{background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 1px var(--rim),inset 0 9px 16px rgba(255,255,255,.26),inset 0 -8px 16px rgba(255,255,255,.12),inset 7px 0 12px -6px var(--g2),inset -7px 0 12px -6px var(--g7),0 12px 30px rgba(0,0,0,.35)}
 #find{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;transition:scale .35s cubic-bezier(.3,2,.5,1)}#find:active{scale:.86}
-#find[aria-selected=true]{background:var(--ink);color:var(--bg)}
+nav>#find[aria-selected=true]{background:var(--ink);color:var(--bg)}
 </style>
 <nav id="nav" aria-label="Views">
 <div id="tabs" class="glass" role="tablist"><span id="pill"></span>

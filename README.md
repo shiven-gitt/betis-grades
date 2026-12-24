@@ -8,16 +8,19 @@ Live site: https://shiven-gitt.github.io/betis-grades/
 - Browse humanities electives, or any department
 - Sort by code, easiest A or average grade
 - Drag through the marks to see the grade each one would have earned
+- Work out this semester's SGPA and CGPA from the grades you expect (kept on your device)
 
 A static site with no build step: open `index.html` through any web server.
 
 | File | What it does |
 | --- | --- |
 | `app.js` | Lists, sorting, search and the course sheet |
+| `semester.js` | The CGPA calculator |
 | `glass.js` | WebGL background light and glass grade letters |
 | `bar.js` | The liquid glass tab bar |
 | `intro.js` | The opening animation |
 | `data.json` | Courses, averages and cutoffs |
+| `more.json` | Names and credits of courses without grades here |
 | `sw.js` | Offline copy, and a check for a newer release on every open |
 
 ## Data

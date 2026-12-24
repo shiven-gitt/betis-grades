@@ -28,13 +28,13 @@ button,input,select{font:inherit;color:inherit;border:0;background:none}button,s
 </style>
 <style>/* in Safari the page cannot paint behind the clock, so the light eases out before that edge */
 @media (display-mode:browser) and (max-width:759px){#light{-webkit-mask:linear-gradient(transparent,rgba(0,0,0,.5) 60px,#000 130px);mask:linear-gradient(transparent,rgba(0,0,0,.5) 60px,#000 130px)}}</style>
-<script>window.REL={"art": "?v=fe9d6eb3", "data": "?v=5101cc96", "sound": "?v=88b61301"}</script>
-<script type="application/json" id="files">{"beti/dark/B.webp?v=fe9d6eb3": "1dfae2d0", "beti/dark/eti.webp?v=fe9d6eb3": "95c560d8", "beti/dark/glow.webp?v=fe9d6eb3": "1bbdc4f7", "beti/dark/ink.webp?v=fe9d6eb3": "3aa23202", "beti/dark/logo.webp?v=fe9d6eb3": "194b1d07", "beti/dark/name.webp?v=fe9d6eb3": "4679d1f0", "beti/dark/orb.webp?v=fe9d6eb3": "3b15cd29", "beti/light/B.webp?v=fe9d6eb3": "9aaac69c", "beti/light/eti.webp?v=fe9d6eb3": "431950b6", "beti/light/glow.webp?v=fe9d6eb3": "2f7b9165", "beti/light/ink.webp?v=fe9d6eb3": "342e0a8b", "beti/light/logo.webp?v=fe9d6eb3": "3195a90e", "beti/light/name.webp?v=fe9d6eb3": "fac022b3", "beti/light/orb.webp?v=fe9d6eb3": "3b15cd29", "data.json?v=5101cc96": "5101cc96", "beti/hello.mp3?v=88b61301": "88b61301", "glass.js?v=5d643ca4": "5d643ca4", "bar.js?v=da4701bd": "da4701bd", "intro.js?v=1f6c16d6": "1f6c16d6", "app.js?v=330e168d": "330e168d"}</script>
-<meta name="version" content="331fe90f">
+<script>window.REL={"art": "?v=fe9d6eb3", "data": "?v=5101cc96", "sound": "?v=88b61301", "more": "?v=3f1cdc8c"}</script>
+<script type="application/json" id="files">{"beti/dark/B.webp?v=fe9d6eb3": "1dfae2d0", "beti/dark/eti.webp?v=fe9d6eb3": "95c560d8", "beti/dark/glow.webp?v=fe9d6eb3": "1bbdc4f7", "beti/dark/ink.webp?v=fe9d6eb3": "3aa23202", "beti/dark/logo.webp?v=fe9d6eb3": "194b1d07", "beti/dark/name.webp?v=fe9d6eb3": "4679d1f0", "beti/dark/orb.webp?v=fe9d6eb3": "3b15cd29", "beti/light/B.webp?v=fe9d6eb3": "9aaac69c", "beti/light/eti.webp?v=fe9d6eb3": "431950b6", "beti/light/glow.webp?v=fe9d6eb3": "2f7b9165", "beti/light/ink.webp?v=fe9d6eb3": "342e0a8b", "beti/light/logo.webp?v=fe9d6eb3": "3195a90e", "beti/light/name.webp?v=fe9d6eb3": "fac022b3", "beti/light/orb.webp?v=fe9d6eb3": "3b15cd29", "data.json?v=5101cc96": "5101cc96", "beti/hello.mp3?v=88b61301": "88b61301", "more.json?v=3f1cdc8c": "3f1cdc8c", "glass.js?v=54a362bb": "54a362bb", "bar.js?v=da4701bd": "da4701bd", "intro.js?v=1f6c16d6": "1f6c16d6", "semester.js?v=87ddffb8": "87ddffb8", "app.js?v=a0458bf3": "a0458bf3"}</script>
+<meta name="version" content="b803d6b2">
 <script>/* The page opens from the saved copy at once. While it loads, sw.js asks the server for a newer release; if there is one,
    switch to it before the opening starts. Gives up quickly on a slow connection, and never interrupts someone who has begun. */
 (() => {
-  const mine = '331fe90f', sw = navigator.serviceWorker; let left = 0;
+  const mine = 'b803d6b2', sw = navigator.serviceWorker; let left = 0;
   const check = () => new Promise(go => {
     if (!sw || !sw.controller) return go();
     let over = false, timer = setTimeout(end, 1200);
@@ -145,6 +145,23 @@ h2{padding:12px 6px 0}h2 button{display:flex;align-items:center;gap:6px;height:4
 .item svg{width:28px;height:28px;flex:none;fill:none;stroke:var(--bg);stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
 .item svg circle{fill:transparent;stroke:var(--soft);stroke-width:1.6;transition:fill .2s}.item svg path{scale:0;transform-origin:50% 50%;transition:scale .4s cubic-bezier(.3,2.2,.5,1)}
 .item[aria-pressed=true] svg circle{fill:var(--ink);stroke:var(--ink)}.item[aria-pressed=true] svg path{scale:1}
+/* ---- Semester ---- */
+#fig{position:relative;height:clamp(190px,56vw,250px);margin:-14px calc(50% - 50vw) 0;display:grid;place-items:center}#fig canvas{position:absolute;inset:0;width:100%;height:100%}
+#fig b{font-size:96px;font-weight:780;letter-spacing:-.04em;line-height:1}#fig.gl b{opacity:0}
+#mysum,#mygoal{text-align:center;color:var(--soft);font-size:16px;font-weight:560;text-wrap:balance}#mysum{min-height:23px;margin:-10px 0 18px;color:var(--ink);font-weight:640;font-size:17px}#mygoal:not(:empty){margin:14px auto 0;max-width:360px}
+#mypast{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;max-width:520px;margin:0 auto}#mypast label{display:block;text-align:center}
+#mypast input{width:100%;height:46px;text-align:center;font-size:29px;font-weight:720;letter-spacing:-.03em;border-bottom:1.5px solid var(--line);border-radius:0;outline:0;transition:border-color .2s}#mypast input:focus{border-color:var(--ink)}#mypast input.bad{color:var(--g7);border-color:var(--g7)}#mypast input::placeholder{color:var(--soft);opacity:.5}
+#mypast small{display:block;margin-top:6px;font-size:13px;color:var(--soft)}
+#cg h2{display:flex;align-items:baseline;justify-content:space-between;padding:30px 4px 12px;font-size:21px;font-weight:720;letter-spacing:-.02em}#cg h2 small{font-size:14px;font-weight:560;letter-spacing:0;color:var(--soft)}
+#myaddbox{position:relative;z-index:6;margin-bottom:14px;scroll-margin-top:calc(env(safe-area-inset-top,0px) + 92px)}#cg.typing{padding-bottom:62vh}#myaddbox>label{display:block;border-radius:26px}#myadd{width:100%;height:52px;padding:0 20px;font-size:17px;font-weight:560;outline:0}#myaddbox>label:focus-within{border-color:var(--ink)}
+#myhits{position:absolute;left:0;right:0;top:60px;padding:6px;border-radius:26px;background:color-mix(in srgb,var(--solid) 86%,transparent);-webkit-backdrop-filter:blur(30px) saturate(200%);backdrop-filter:blur(30px) saturate(200%)}
+#myhits button{display:block;width:100%;padding:9px 14px 10px;border-radius:20px;text-align:left}#myhits button:active,#myhits button:first-child{background:var(--line)}@media (hover:hover){#myhits button:hover{background:var(--line)}}#myhits p{padding:14px;text-align:center;color:var(--soft)}
+#myhits small,.my small{display:block;font-size:13px;line-height:1.3;color:var(--soft)}#myhits b,.my .nm b{display:block;font-size:17px;font-weight:640;letter-spacing:-.012em;line-height:1.24}
+.my{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:14px;padding:14px 16px 12px;box-shadow:0 1px 0 var(--line)}.my .nm{text-align:left}button.nm:active{opacity:.55}.my .gr{min-width:46px;text-align:right;font-size:33px;font-weight:760;letter-spacing:-.04em;line-height:1}
+.dial{grid-column:1/-1;display:flex;gap:3px;align-items:center;height:46px;margin:2px 0;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:ew-resize;border-radius:12px}
+.dial i{flex:1 1 0;display:grid;place-items:center;height:9px;border-radius:5px;background:var(--c);opacity:.3;font-style:normal;font-size:14px;font-weight:750;color:transparent;transition:height .4s cubic-bezier(.3,1.5,.5,1),flex-grow .42s cubic-bezier(.3,1.45,.5,1),opacity .2s,color .15s,border-radius .3s}
+.dial i.on{flex-grow:2.3;height:13px;border-radius:7px;opacity:1}.dial.up i{height:34px;border-radius:10px;opacity:.5;color:#fff}.dial.up i.on{height:44px;border-radius:14px;opacity:1}
+.my .cue{align-self:center}.my .rm{justify-self:end;padding:6px 0 6px 14px;font-size:13px;font-weight:600;color:var(--soft)}.my .rm:active{color:var(--g7)}
 #snd{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:60px;margin-top:10px;padding:0 4px;border-top:1px solid var(--line);font-size:17px;font-weight:620;text-align:left}
 #snd i{flex:none;position:relative;width:52px;height:32px;border-radius:16px;background:var(--line);transition:background .25s}#snd i::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:13px;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.28);transition:translate .45s cubic-bezier(.3,1.7,.5,1),width .2s}
 #snd[aria-checked=true] i{background:var(--g3)}#snd[aria-checked=true] i::after{translate:20px 0}#snd:active i::after{width:31px}#snd[aria-checked=true]:active i::after{translate:15px 0}
@@ -159,8 +176,8 @@ nav{position:fixed;z-index:20;left:0;right:0;bottom:max(14px + env(safe-area-ins
 nav::before{content:"";position:absolute;z-index:-1;left:-30vw;right:-30vw;top:0;bottom:-190px;background:linear-gradient(transparent 44px,color-mix(in srgb,var(--bg) 72%,transparent) 124px)}
 nav>*{pointer-events:auto}
 nav>.glass{background:var(--clear);-webkit-backdrop-filter:blur(7px) saturate(190%) brightness(var(--lit));backdrop-filter:blur(7px) saturate(190%) brightness(var(--lit))}
-#tabs{position:relative;display:flex;padding:4px;border-radius:34px;width:min(300px,calc(100vw - 104px));touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#tabs button{position:relative;flex:1;height:56px;border-radius:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:640;color:color-mix(in srgb,var(--ink) 78%,transparent);transition:color .2s}
+#tabs{position:relative;display:flex;padding:4px;border-radius:34px;width:min(352px,calc(100vw - 98px));touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#tabs button{position:relative;flex:1;height:56px;border-radius:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:clamp(9.5px,2.95vw,13px);font-weight:640;color:color-mix(in srgb,var(--ink) 78%,transparent);transition:color .2s}
 #tabs button[aria-selected=true]{color:var(--ink)}
 #tabs svg,#find svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 #pill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:30px;background:var(--line);box-shadow:inset 0 1px 1px var(--rim);will-change:transform}
@@ -168,7 +185,7 @@ nav>.glass{background:var(--clear);-webkit-backdrop-filter:blur(7px) saturate(19
 #find{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;transition:scale .35s cubic-bezier(.3,2,.5,1)}#find:active{scale:.86}
 nav>#find[aria-selected=true]{background:var(--ink);color:var(--bg)}
 /* with bar.js the glass, the drop and the labels are drawn on this canvas; the buttons stay for touch and screen readers */
-#glassbar{--w:min(100vw,calc(min(300px,100vw - 104px) + 136px));position:absolute;left:calc(50% - var(--w)/2);top:-30px;width:var(--w);height:126px}nav>#glassbar{pointer-events:none}
+#glassbar{--w:min(100vw,calc(min(352px,100vw - 98px) + 136px));position:absolute;left:calc(50% - var(--w)/2);top:-30px;width:var(--w);height:126px}nav>#glassbar{pointer-events:none}
 nav.gl>.glass,nav.gl>#find[aria-selected=true]{background:none;border-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--shade)}nav.gl button{color:transparent!important}nav.gl #pill{visibility:hidden}nav.gl #find:active{scale:none}
 </style>
 <nav id="nav" aria-label="Views">
@@ -176,6 +193,7 @@ nav.gl>.glass,nav.gl>#find[aria-selected=true]{background:none;border-color:tran
 <button role="tab" data-t="mine"><svg viewBox="0 0 24 24"><path d="M12 4 2.5 9 12 14l9.5-5z"/><path d="M6.5 11.5V16c2.8 2.7 8.200 2.700 11 0v-4.500M21.500 9v5.500"/></svg>Mine</button>
 <button role="tab" data-t="hum"><svg viewBox="0 0 24 24"><path d="M12 6.500C10 4.700 6.800 4.300 3.500 4.800v13.400c3.300-.5 6.500-.1 8.500 1.700 2-1.800 5.200-2.200 8.500-1.700V4.800C17.200 4.300 14 4.700 12 6.500zM12 6.500v13.400"/></svg>Humanities</button>
 <button role="tab" data-t="all"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.500" height="6.500" rx="2"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="2"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="2"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="2"/></svg>Explore</button>
+<button role="tab" data-t="my"><svg viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="15.500" rx="3.500"/><path d="M3.500 10h17M8.200 2.800V6.500M15.800 2.800V6.500"/></svg>Semester</button>
 </div>
 <button id="find" class="glass" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="m20 20-4.200-4.200"/></svg></button>
 </nav>
@@ -227,10 +245,11 @@ td:first-child{font-weight:750}td:last-child{color:var(--soft)}tr.at td{backgrou
 </div>
 <table><thead><tr><th>Grade</th><th>Cutoff</th><th>Highest</th><th>From avg</th></tr></thead><tbody id="tb"></tbody></table>
 </div></dialog>
-<script src="glass.js?v=5d643ca4"></script>
+<script src="glass.js?v=54a362bb"></script>
 <script src="bar.js?v=da4701bd"></script>
 <script src="intro.js?v=1f6c16d6"></script>
-<script src="app.js?v=330e168d"></script>
+<script src="semester.js?v=87ddffb8"></script>
+<script src="app.js?v=a0458bf3"></script>
 <script>/* keep the tab bar clear of the host badge */(()=>{const set=()=>{const f=document.querySelector("body>iframe,html>iframe,body>div>iframe"),r=f&&f.getBoundingClientRect(),n=document.getElementById("tabs").parentElement,on=r&&r.width>40&&r.height>10&&r.bottom>innerHeight-90&&r.left<innerWidth/2+200;document.documentElement.style.setProperty("--lift",on?Math.min(110,Math.max(62,innerHeight-r.top+8))+"px":"0px")};new MutationObserver(set).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});addEventListener("resize",set);addEventListener("load",()=>[300,1500,4000].forEach(t=>setTimeout(set,t)));set()})()</script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>setTimeout(()=>navigator.serviceWorker.register("sw.js"),6000))</script>
 </body>

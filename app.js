@@ -45,9 +45,9 @@ function lookup(code, name, dept) {
 /* "mgmt" is short for "management": same first letter, the others in order */
 const brief = (a, b) => { let i = 0; for (const ch of b) if (ch === a[i]) i++; return a[0] === b[0] && i === a.length; };
 /* course -> 1 code, 2 initials, 3 part of the initials, 4 every word found somewhere, 5 shortened words, kept only when nothing else fits */
-function seek(text) {
+function seek(text, pool = courses) {
   const w = main(words(text)), q = flat(text), hits = new Map(); if (!q) return null;
-  for (const c of courses) {
+  for (const c of pool) {
     const f = c.find, run = a => a.length > 1 && f.first[2].includes(a), part = a => f.all.includes(a) || run(a);
     const r = f.code.startsWith(q) ? 1 : f.first.includes(q) ? 2 : run(q) ? 3 : f.all.includes(q) || w.every(part) ? 4 : w.every(a => part(a) || f.words.some(b => brief(a, b))) ? 5 : 0;
     if (r) hits.set(c, r);
@@ -141,6 +141,7 @@ function panes() {
   if (tab === 'mine') return editing || !picks.length ? [{title: 'Branches', picker: true}]
     : [...picks.map(branch), ...(saved.size ? [{title: 'Saved', list: c => saved.has(c.code)}] : [])];
   if (tab === 'hum') return [{title: 'Humanities', d: 'HSS', list: c => HUEL.has(c.code) || c.dept === 'HSS' || c.dept === 'GS', group: c => HUEL.has(c.code) ? '' : 'Not on the official elective list'}];
+  if (tab === 'my') return [Semester];
   if (tab === 'find') return [{title: 'Search', find: true, list: () => true}];
   if (dept === 'ALL') return [{title: 'All courses', list: () => true}];
   if (dept === 'RAM') return [{title: 'Ramesh', worst: true, list: () => true}];
@@ -215,7 +216,8 @@ function render() {
   document.querySelectorAll('#tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.t === tab)); $('find').setAttribute('aria-selected', tab === 'find');
   Light.phase(p.worst ? .9 : p.d ? depts.indexOf(p.d) / depts.length : tab === 'find' ? .55 : .02);
   b.innerHTML = ''; queue = [];
-  if (p.picker) {
+  if (p.show) p.show(b);
+  else if (p.picker) {
     b.innerHTML = `<label id="idbox" class="glass"><input id="bid" placeholder="ID, like 2024B1A4" maxlength="14" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="BITS ID"></label><div class="list pick">${BRANCHES.filter(d => depts.includes(d)).sort(byName).map(d => item(d, picks.includes(d))).join('')}</div><button id="snd" role="switch" aria-checked="${Sound.on}">Opening sound<i></i></button><button id="done"${picks.length ? '' : ' hidden'}>${showing()}</button>`;
   } else if (p.index) {
     const main = BRANCHES.filter(d => depts.includes(d)).sort(byName), rest = depts.filter(d => !main.includes(d)).sort(byName);
@@ -228,7 +230,7 @@ function render() {
 }
 /* rows on screen spring in; their spectrum pours out */
 function enter(dx = 0, dy = 50) {
-  if (calm()) return;
+  if (calm()) return; const own = panes()[pane]?.enter; if (own) return own(dx);
   [...$('body').querySelectorAll('.row,.item,h2')].slice(0, 26).forEach((el, i) => {
     if (el.getBoundingClientRect().top > innerHeight) return;
     const t = el.matches('.item'), at = i * (t ? 24 : 32);
@@ -272,7 +274,7 @@ addEventListener('scroll', () => {
 }, {passive: true});
 
 /* ---- moving between views ---- */
-const ORDER = ['mine', 'hum', 'all'];
+const ORDER = ['mine', 'hum', 'all', 'my'];
 let turn = 0;
 /* Chrome can keep a cached style from while the list was disabled behind a sheet, and then ignore taps: a new inline value drops that copy */
 const fresh = () => $('body').style.setProperty('--turn', performance.now() | 0);
@@ -351,7 +353,7 @@ $('body').addEventListener('keydown', e => { if (e.target.id === 'bid' && e.key 
 $('skip').addEventListener('click', () => { store.set('prism-skip', true); toTab('all'); });
 /* swipe sideways between your branches */
 let sw = null; const pull = Spring(0, 380, 30, x => $('body').style.translate = x ? x + 'px 0' : '');
-$('body').addEventListener('touchstart', e => { sw = {x: e.touches[0].clientX, y: e.touches[0].clientY, on: null, dx: 0}; }, {passive: true});
+$('body').addEventListener('touchstart', e => { sw = e.target.closest('.dial') ? null : {x: e.touches[0].clientX, y: e.touches[0].clientY, on: null, dx: 0}; }, {passive: true});
 $('body').addEventListener('touchmove', e => {
   if (!sw) return; const dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
   if (sw.on === null && Math.hypot(dx, dy) > 10) sw.on = Math.abs(dx) > Math.abs(dy) * 1.4;
@@ -373,7 +375,7 @@ function placePill() {
   const b = tb[ORDER.indexOf(tab)]; $('pill').style.opacity = b ? 1 : 0; Bar.show(!!b); Bar.find(tab === 'find'); if (!b) return;
   if (placed) aim(b.offsetLeft, b.offsetWidth); else { L.set(b.offsetLeft); R.set(b.offsetLeft + b.offsetWidth); placed = true; }
 }
-let press = false, landing = 0; const under = x => { const r = tabs.getBoundingClientRect(); return clamp(Math.floor((x - r.left) / r.width * 3), 0, 2); };
+let press = false, landing = 0; const under = x => { const r = tabs.getBoundingClientRect(); return clamp(Math.floor((x - r.left) / r.width * tb.length), 0, tb.length - 1); };
 tabs.addEventListener('pointerdown', e => { press = true; tabs.setPointerCapture(e.pointerId); tabs.classList.add('up'); $('pill').style.opacity = 1; Bar.show(true); mini.go(1); clearTimeout(landing); lift.go(1.32); const b = tb[under(e.clientX)]; aim(b.offsetLeft, b.offsetWidth); });
 tabs.addEventListener('pointermove', e => { if (!press) return; const r = tabs.getBoundingClientRect(), w = tb[0].offsetWidth; aim(clamp(e.clientX - r.left - w / 2, -4, r.width - w + 4), w); tb.forEach((x, i) => x.setAttribute('aria-selected', i === under(e.clientX))); });
 const drop = e => { if (!press) return; press = false; tabs.classList.remove('up'); landing = setTimeout(() => lift.go(1), 170); if (e.type === 'pointercancel') { placePill(); tb.forEach(x => x.setAttribute('aria-selected', x.dataset.t === tab)); } else toTab(ORDER[under(e.clientX)]); };
@@ -418,7 +420,7 @@ function openCourse(code, el, way = 0) {
   $('seg').hidden = false; dlg.classList.remove('closing'); sheet.getAnimations().forEach(a => a.cancel()); sheet.style.transform = '';
   if (!dlg.open) dlg.showModal(); sheet.scrollTop = 0; document.activeElement?.blur();
   showSem(Math.max(0, sem ? cur.sems.findIndex(s => s.year + '|' + s.term === sem) : 0), !inside);
-  Light.run(false); Glyph.show(!$('play').hidden); depth.go(1);
+  Light.run(false); Figure.run(false); Glyph.show(!$('play').hidden); depth.go(1);
   try { history.replaceState(null, '', '#c-' + code.replace(/\s+/g, '-')); } catch {}
   if (calm()) return;
   if (inside) { [$('top').firstElementChild, $('need'), $('seg'), $('read')].forEach((x, i) => anim(x, {opacity: 0, transform: `translateX(${way * 56}px)`}, SNAPPY, i * 35)); [...$('tb').children].forEach((r, i) => anim(r, {opacity: 0, transform: `translateX(${way * 34}px)`}, SNAPPY, 90 + i * 24)); return; }
@@ -433,9 +435,9 @@ function cascade(at) {
   [...$('tb').children].forEach((r, i) => anim(r, {opacity: 0, transform: 'translateX(34px)'}, SNAPPY, at + 60 + i * 34));
 }
 function closeSheet(y = 0) {
-  if (!dlg.open || closing) return; closing = true; dlg.classList.add('closing'); depth.go(0); Light.run(true);
+  if (!dlg.open || closing) return; closing = true; dlg.classList.add('closing'); depth.go(0); Light.run(true); Figure.run(true);
   try { history.replaceState(null, '', location.pathname + location.search); } catch {}
-  const el = source?.isConnected ? source : $('body').querySelector(`.row[data-code="${CSS.escape(cur.code)}"]`);
+  const el = source?.isConnected ? source : $('body').querySelector(`.row[data-code="${CSS.escape(cur.code)}"],.my[data-c="${CSS.escape(cur.code)}"]`);
   const finish = () => {
     if (!closing) return; closing = false; Glyph.show(false); dlg.close(); fresh(); dlg.classList.remove('closing'); sheet.getAnimations().forEach(a => a.cancel()); sheet.style.transform = '';
     if (source) source.style.visibility = ''; source = null; if (el) { el.style.visibility = ''; anim(el, {opacity: 1, transform: 'scale(1.04)'}, BOUNCY); }
@@ -498,6 +500,6 @@ async function start(kept) {
   else await Intro.play(at => [$('head'), $('tools'), ...[...$('body').children].slice(0, 4)].filter(x => !x.hidden).map((x, i) => anim(x, {opacity: 0, transform: 'translateY(46px)'}, BOUNCY, at + i * 65)).concat(anim($('nav'), {opacity: 0, transform: 'translateY(130px)'}, BOUNCY, at + 160)));
   const h = location.hash.match(/^#c-(.+)$/), code = kept.open || (h && courses.find(c => c.code.replace(/\s+/g, '-') === h[1])?.code);
   if (code) openCourse(code);
-  setTimeout(() => Glyph.warm(), 1200);
+  setTimeout(() => { Glyph.warm(); setTimeout(() => Figure.warm(), 1500); }, 1200);
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);

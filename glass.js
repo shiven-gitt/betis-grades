@@ -102,18 +102,11 @@ void main(){
   };
 })();
 
-const Glyph = (() => {
-  const cv = document.getElementById('glyph'), CW = 256, CH = 200;
-  let P, n = 0, atlas, pen;
-  const make = () => P ??= glProgram(cv, `
-uniform vec2 r;uniform float t,mk,dk,vel,sc;uniform float cut[8];uniform vec3 w,id,bg;uniform sampler2D s;
-float one(float i,vec2 q){vec2 c=clamp(q,vec2(2),vec2(${CW - 2}.,${CH - 2}.));vec2 cell=vec2(mod(i,3.),floor(i/3.));
-  return texture(s,(cell*vec2(${CW}.,${CH}.)+c)/vec2(${CW * 3}.,${CH * 3}.)).r+length(q-c);}
-float D(vec2 q){float d=w.x*one(id.x,q);if(w.y>.002)d+=w.y*one(id.y,q);if(w.z>.002)d+=w.z*one(id.z,q);
-  float m=1.-max(w.x,max(w.y,w.z));return d-m*13.+m*5.*sin(q.y*.07+t*5.)*sin(q.x*.05);}
-vec3 ramp(float x){vec3 c=vec3(.34,.34,.4);for(int i=7;i>=0;i--)if(cut[i]>=0.)c=mix(c,C[i],smoothstep(-.035,.035,x-cut[i]));return c;}
+/* the look of the glass: D is the distance to the shape, ground what lies behind it, end how it goes onto the page */
+const GLASS = (vars, D, mid, spread, ground, end) => `uniform vec2 r;uniform float t,mk,dk,vel,sc;uniform float cut[8];uniform vec3 ${vars};uniform sampler2D s;
+${D}vec3 ramp(float x){vec3 c=vec3(.34,.34,.4);for(int i=7;i>=0;i--)if(cut[i]>=0.)c=mix(c,C[i],smoothstep(-.035,.035,x-cut[i]));return c;}
 vec3 field(vec2 p){
-  float x=mk+p.x*.34+.05*sin(p.y*2.6+t*.7)+.03*sin(p.x*4.-t*.5+p.y*2.);
+  float x=mk+p.x*${spread}+.05*sin(p.y*2.6+t*.7)+.03*sin(p.x*4.-t*.5+p.y*2.);
   vec3 c=ramp(x);
   float f=.5+.5*sin(p.y*3.4+p.x*2.2+t*.45+1.4*sin(p.x*2.1+t*.3)),g=.5+.5*sin(p.x*7.-p.y*2.+t*.6);
   float n=.3+.7*f*f+.16*g*f;
@@ -121,16 +114,10 @@ vec3 field(vec2 p){
 }
 void main(){
   vec2 px=vec2(gl_FragCoord.x-.5*r.x,.5*r.y-gl_FragCoord.y);
-  vec2 p=px/(r.y*.5),q=px/sc+vec2(${CW / 2}.,${CH / 2}.);
+  vec2 p=px/(r.y*.5),q=px/sc+${mid};
   q.x+=vel*(q.y-100.)*.35;q.y+=3.*sin(t*1.1);
   float d=D(q);
-  vec3 F=field(p);
-  float edge=exp(-dot(p,p)*.42);
-  vec3 c=dk>.5?mix(bg,F*.86,edge):mix(bg,F,edge*.85);
-  float sh=D(q-vec2(-5,-15));
-  c*=1.-(dk>.5?.55:.24)*smoothstep(26.,-12.,sh);
-  c+=F*.55*smoothstep(-4.,-19.,sh);
-  if(d<1.5){
+${ground}  if(d<1.5){
     vec2 e=vec2(1.6,0);
     vec2 g=vec2(D(q+e)-D(q-e),D(q+e.yx)-D(q-e.yx))/3.2;
     float a=clamp(-d/19.,0.,1.),b=1.-a,z=sqrt(max(0.,1.-b*b));
@@ -148,9 +135,25 @@ void main(){
     k+=s1*1.25+s2*.5+rim*(.32+.5*clamp(dot(g,vec2(-.5,-.85)),0.,1.));
     c=mix(c,k,smoothstep(1.,-1.,d*sc));
   }
-  c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/220.;
-  o=vec4(c,1);
-}`);
+${end}
+}`;
+const GRAIN = '(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/220.';
+
+const Glyph = (() => {
+  const cv = document.getElementById('glyph'), CW = 256, CH = 200;
+  let P, n = 0, atlas, pen;
+  const make = () => P ??= glProgram(cv, GLASS('w,id,bg', `float one(float i,vec2 q){vec2 c=clamp(q,vec2(2),vec2(${CW - 2}.,${CH - 2}.));vec2 cell=vec2(mod(i,3.),floor(i/3.));
+  return texture(s,(cell*vec2(${CW}.,${CH}.)+c)/vec2(${CW * 3}.,${CH * 3}.)).r+length(q-c);}
+float D(vec2 q){float d=w.x*one(id.x,q);if(w.y>.002)d+=w.y*one(id.y,q);if(w.z>.002)d+=w.z*one(id.z,q);
+  float m=1.-max(w.x,max(w.y,w.z));return d-m*13.+m*5.*sin(q.y*.07+t*5.)*sin(q.x*.05);}
+`, `vec2(${CW / 2}.,${CH / 2}.)`, '.34', `  vec3 F=field(p);
+  float edge=exp(-dot(p,p)*.42);
+  vec3 c=dk>.5?mix(bg,F*.86,edge):mix(bg,F,edge*.85);
+  float sh=D(q-vec2(-5,-15));
+  c*=1.-(dk>.5?.55:.24)*smoothstep(26.,-12.,sh);
+  c+=F*.55*smoothstep(-4.,-19.,sh);
+`, `  c+=${GRAIN};
+  o=vec4(c,1);`));
   let ready = false;
   function step() {
     if (!atlas) { const c = document.createElement('canvas'); c.width = CW; c.height = CH; pen = c.getContext('2d', {willReadFrequently: true}); atlas = new Float32Array(CW * CH * 9); }
@@ -185,3 +188,58 @@ void main(){
   };
 })();
 
+
+/* the CGPA in the same glass: four places, and every digit melts into the next */
+const Figure = (() => {
+  const cv = document.createElement('canvas'), CW = 176, CH = 200, COLS = 5, CELLS = '0123456789.– '; cv.setAttribute('aria-hidden', 'true');
+  let P, atlas, pen, n = 0, adv = [], places = [0, 1, 2, 3].map(() => ({x: 0, to: 0, on: 12, w: {12: 1}}));
+  const make = () => P ??= glProgram(cv, GLASS('bg', `uniform vec4 cx,ia,ib,wt;
+float one(float i,vec2 q){vec2 c=clamp(q,vec2(2),vec2(${CW - 2}.,${CH - 2}.));vec2 cell=vec2(mod(i,${COLS}.),floor(i/${COLS}.));
+  return texture(s,(cell*vec2(${CW}.,${CH}.)+c)/vec2(${CW * COLS}.,${CH * 3}.)).r+length(q-c);}
+float D(vec2 q){float d=70.;for(int i=0;i<4;i++){vec2 a=vec2(q.x-cx[i]+${CW / 2}.,q.y);if(abs(q.x-cx[i])<${CW / 2 + 40}.)d=min(d,mix(one(ia[i],a),one(ib[i],a),wt[i]));}return d;}
+`, `vec2(0,${CH / 2}.)`, '.15', `  vec3 F=field(p);vec2 h=p*vec2(.46,1.);
+  float edge=exp(-dot(h,h)*1.7)*smoothstep(1.,.5,abs(p.y))*smoothstep(1.,.6,abs(px.x)/(r.x*.5));
+  vec4 c=dk>.5?vec4(F*.86,1)*edge:vec4(F,1)*edge*.85;
+  float sh=D(q-vec2(-5,-15)),dim=1.-(dk>.5?.55:.24)*smoothstep(26.,-12.,sh);
+  c=vec4(c.rgb*dim,1.-(1.-c.a)*dim);c.rgb+=F*.55*smoothstep(-4.,-19.,sh);
+`, `  c.rgb+=${GRAIN}*c.a;o=c;`).replace('c=mix(c,k,', 'c=mix(c,vec4(k,1),'), true);
+  function step() {
+    if (!atlas) { const c = document.createElement('canvas'); c.width = CW; c.height = CH; pen = c.getContext('2d', {willReadFrequently: true}); atlas = new Float32Array(CW * CH * COLS * 3).fill(70); }
+    const ch = CELLS[n], cx = n % COLS, cy = n / COLS | 0;
+    if (ch !== ' ') { const f = sdf(pen, ch, 168, CW, CH, CH / 2 + 60); for (let y = 0; y < CH; y++) atlas.set(f.subarray(y * CW, y * CW + CW), (cy * CH + y) * CW * COLS + cx * CW); }
+    adv[n] = ch === ' ' ? 0 : pen.measureText(ch).width;
+    if (++n === CELLS.length) { const w = Math.max(...adv.slice(0, 10)); adv.fill(w, 0, 10); sdfTexture(P.gl, CW * COLS, CH * 3, atlas); atlas = pen = null; }
+  }
+  const ready = () => n === CELLS.length;
+  let run = true, raf = 0, last = 0, clock = 3, text = '–', size = 0, mk = .5, mkTo = .5, vel = 0, shown = true;
+  new IntersectionObserver(e => { shown = e.at(-1).isIntersecting; kick(); }).observe(cv);
+  function lay(snap) {
+    const ids = [...text.padEnd(4)].map(c => CELLS.indexOf(c)), w = ids.map(i => adv[i]); let x = -w.reduce((a, b) => a + b) / 2;
+    places.forEach((p, i) => { p.on = ids[i]; p.w[ids[i]] ??= 0; p.to = x + w[i] / 2; x += w[i]; if (snap) { p.x = p.to; p.w = {[ids[i]]: 1}; } });
+  }
+  function draw(now) {
+    raf = 0; if (!run || !shown || !cv.isConnected || !ready()) return;
+    const dt = Math.min(.05, (now - last) / 1000), quiet = still(), pull = k => quiet ? 1 : 1 - Math.exp(-dt * k); last = now; if (!quiet) clock += dt;
+    const a = [], b = [], m = [];
+    for (const p of places) {
+      p.x += (p.to - p.x) * pull(11);
+      for (const i in p.w) { p.w[i] += ((+i === p.on ? 1 : 0) - p.w[i]) * pull(10); if (p.w[i] < .004 && +i !== p.on) delete p.w[i]; }
+      const top = Object.entries(p.w).sort((x, y) => y[1] - x[1]); a.push(+top[0][0]); b.push(+(top[1] || top[0])[0]); m.push(top[1] ? top[1][1] / (top[0][1] + top[1][1]) : 0);
+    }
+    const old = mk; mk += (mkTo - mk) * pull(9); vel += ((dt ? (mk - old) / dt : 0) * .8 - vel) * pull(9); if (quiet) vel = 0;
+    const {gl, u} = P, dk = isDark(); fit(cv, gl, Math.min(devicePixelRatio || 1, 2));
+    const wide = places.reduce((x, p) => Math.max(x, Math.abs(p.to) * 2 + adv[p.on]), 1), to = Math.min(cv.height / 206, cv.width * .8 / wide); size += (to - size) * (size ? pull(11) : 1);
+    gl.uniform2f(u('r'), cv.width, cv.height); gl.uniform1f(u('t'), clock); gl.uniform1f(u('mk'), mk); gl.uniform1f(u('dk'), dk ? 1 : 0); gl.uniform1f(u('vel'), Math.max(-.5, Math.min(.5, vel))); gl.uniform1f(u('sc'), size);
+    gl.uniform1fv(u('cut'), [.81, .69, .56, .44, .31, .19, .06, 0]); gl.uniform4f(u('cx'), ...places.map(p => p.x)); gl.uniform4f(u('ia'), ...a); gl.uniform4f(u('ib'), ...b); gl.uniform4f(u('wt'), ...m);
+    gl.drawArrays(gl.TRIANGLES, 0, 3); if (!quiet) raf = requestAnimationFrame(draw);
+  }
+  const kick = () => { if (P && !raf && run) { last = performance.now(); raf = requestAnimationFrame(draw); } };
+  addEventListener('resize', kick);
+  return {
+    /* into a box that also holds the number as text, for when there is no WebGL */
+    put(host) { if (!make()) return false; while (!ready()) step(); host.append(cv); host.classList.add('gl'); size = 0; kick(); return true; },
+    set(v, snap) { text = v == null ? '–' : v >= 9.995 ? '10.0' : v.toFixed(2); mkTo = v == null ? .5 : Math.max(0, Math.min(1, (v - 3) / 8)); if (ready()) lay(snap); if (snap) { mk = mkTo; vel = 0; } kick(); },
+    run(v) { run = v; kick(); }, kick,
+    warm() { if (make()) { const go = () => { if (ready()) return; step(); setTimeout(go, 60); }; go(); } }
+  };
+})();

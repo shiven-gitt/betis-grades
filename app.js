@@ -216,7 +216,7 @@ function render() {
   Light.phase(p.worst ? .9 : p.d ? depts.indexOf(p.d) / depts.length : tab === 'find' ? .55 : .02);
   b.innerHTML = ''; queue = [];
   if (p.picker) {
-    b.innerHTML = `<label id="idbox" class="glass"><input id="bid" placeholder="ID, like 2024B1A4" maxlength="14" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="BITS ID"></label><div class="list pick">${BRANCHES.filter(d => depts.includes(d)).sort(byName).map(d => item(d, picks.includes(d))).join('')}</div><button id="done"${picks.length ? '' : ' hidden'}>${showing()}</button>`;
+    b.innerHTML = `<label id="idbox" class="glass"><input id="bid" placeholder="ID, like 2024B1A4" maxlength="14" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="BITS ID"></label><div class="list pick">${BRANCHES.filter(d => depts.includes(d)).sort(byName).map(d => item(d, picks.includes(d))).join('')}</div><button id="snd" role="switch" aria-checked="${Sound.on}">Opening sound<i></i></button><button id="done"${picks.length ? '' : ' hidden'}>${showing()}</button>`;
   } else if (p.index) {
     const main = BRANCHES.filter(d => depts.includes(d)).sort(byName), rest = depts.filter(d => !main.includes(d)).sort(byName);
     b.innerHTML = `<div class="list">${[['Y1', 'First year'], ['ALL', 'All courses'], ['RAM', 'Ramesh']].map(([d, n]) => `<button class="item" data-d="${d}"><b>${n}</b></button>`).join('')}${main.map(d => item(d)).join('')}</div><div class="list more" style="padding-top:18px">${rest.map(d => item(d)).join('')}</div>`;
@@ -333,6 +333,7 @@ $('body').addEventListener('click', e => {
     return pour(40);
   }
   if (e.target.id === 'done') return go({editing: false, pane: 0}, 1);
+  const snd = e.target.closest('#snd'); if (snd) { Sound.set(!Sound.on); return snd.setAttribute('aria-checked', Sound.on); }
   if (!t) return;
   if (t.hasAttribute('aria-pressed')) {
     const d = t.dataset.d; choose(picks.includes(d) ? picks.filter(x => x !== d) : [...picks, d]);

@@ -28,13 +28,13 @@ button,input,select{font:inherit;color:inherit;border:0;background:none}button,s
 </style>
 <style>/* in Safari the page cannot paint behind the clock, so the light eases out before that edge */
 @media (display-mode:browser) and (max-width:759px){#light{-webkit-mask:linear-gradient(transparent,rgba(0,0,0,.5) 60px,#000 130px);mask:linear-gradient(transparent,rgba(0,0,0,.5) 60px,#000 130px)}}</style>
-<script>window.REL={"art": "?v=fe9d6eb3", "data": "?v=b87d51f9"}</script>
-<script type="application/json" id="files">{"beti/dark/B.webp?v=fe9d6eb3": "1dfae2d0", "beti/dark/eti.webp?v=fe9d6eb3": "95c560d8", "beti/dark/glow.webp?v=fe9d6eb3": "1bbdc4f7", "beti/dark/ink.webp?v=fe9d6eb3": "3aa23202", "beti/dark/logo.webp?v=fe9d6eb3": "194b1d07", "beti/dark/name.webp?v=fe9d6eb3": "4679d1f0", "beti/dark/orb.webp?v=fe9d6eb3": "3b15cd29", "beti/light/B.webp?v=fe9d6eb3": "9aaac69c", "beti/light/eti.webp?v=fe9d6eb3": "431950b6", "beti/light/glow.webp?v=fe9d6eb3": "2f7b9165", "beti/light/ink.webp?v=fe9d6eb3": "342e0a8b", "beti/light/logo.webp?v=fe9d6eb3": "3195a90e", "beti/light/name.webp?v=fe9d6eb3": "fac022b3", "beti/light/orb.webp?v=fe9d6eb3": "3b15cd29", "data.json?v=b87d51f9": "b87d51f9", "glass.js?v=f2829389": "f2829389", "bar.js?v=aa4c7490": "aa4c7490", "intro.js?v=768be9f2": "768be9f2", "app.js?v=416a2507": "416a2507"}</script>
-<meta name="version" content="30e40066">
+<script>window.REL={"art": "?v=fe9d6eb3", "data": "?v=4e32ad71"}</script>
+<script type="application/json" id="files">{"beti/dark/B.webp?v=fe9d6eb3": "1dfae2d0", "beti/dark/eti.webp?v=fe9d6eb3": "95c560d8", "beti/dark/glow.webp?v=fe9d6eb3": "1bbdc4f7", "beti/dark/ink.webp?v=fe9d6eb3": "3aa23202", "beti/dark/logo.webp?v=fe9d6eb3": "194b1d07", "beti/dark/name.webp?v=fe9d6eb3": "4679d1f0", "beti/dark/orb.webp?v=fe9d6eb3": "3b15cd29", "beti/light/B.webp?v=fe9d6eb3": "9aaac69c", "beti/light/eti.webp?v=fe9d6eb3": "431950b6", "beti/light/glow.webp?v=fe9d6eb3": "2f7b9165", "beti/light/ink.webp?v=fe9d6eb3": "342e0a8b", "beti/light/logo.webp?v=fe9d6eb3": "3195a90e", "beti/light/name.webp?v=fe9d6eb3": "fac022b3", "beti/light/orb.webp?v=fe9d6eb3": "3b15cd29", "data.json?v=4e32ad71": "4e32ad71", "glass.js?v=5d643ca4": "5d643ca4", "bar.js?v=da4701bd": "da4701bd", "intro.js?v=768be9f2": "768be9f2", "app.js?v=15d694bf": "15d694bf"}</script>
+<meta name="version" content="b55ad67d">
 <script>/* The page opens from the saved copy at once. While it loads, sw.js asks the server for a newer release; if there is one,
    switch to it before the opening starts. Gives up quickly on a slow connection, and never interrupts someone who has begun. */
 (() => {
-  const mine = '30e40066', sw = navigator.serviceWorker; let left = 0;
+  const mine = 'b55ad67d', sw = navigator.serviceWorker; let left = 0;
   const check = () => new Promise(go => {
     if (!sw || !sw.controller) return go();
     let over = false, timer = setTimeout(end, 1200);
@@ -127,6 +127,7 @@ h2{padding:12px 6px 0}h2 button{display:flex;align-items:center;gap:6px;height:4
 .row small{display:block;font-size:13px;color:var(--soft);line-height:1.3}
 .row b{display:block;font-size:17px;font-weight:640;letter-spacing:-.012em;line-height:1.24}
 .ram{color:var(--g7);font-style:normal;font-weight:700;margin-left:8px}
+.cr{display:inline-block;white-space:nowrap;font-style:normal;margin-left:8px}
 .v{text-align:right;min-width:46px}.v b{font-size:21px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
 .mini{grid-column:1/-1;position:relative;display:flex;gap:2px;height:7px}
 .mini i{border-radius:3px;transform-origin:0 50%}
@@ -220,10 +221,10 @@ td:first-child{font-weight:750}td:last-child{color:var(--soft)}tr.at td{backgrou
 </div>
 <table><thead><tr><th>Grade</th><th>Cutoff</th><th>Highest</th><th>From avg</th></tr></thead><tbody id="tb"></tbody></table>
 </div></dialog>
-<script src="glass.js?v=f2829389"></script>
-<script src="bar.js?v=aa4c7490"></script>
+<script src="glass.js?v=5d643ca4"></script>
+<script src="bar.js?v=da4701bd"></script>
 <script src="intro.js?v=768be9f2"></script>
-<script src="app.js?v=416a2507"></script>
+<script src="app.js?v=15d694bf"></script>
 <script>/* keep the tab bar clear of the host badge */(()=>{const set=()=>{const f=document.querySelector("body>iframe,html>iframe,body>div>iframe"),r=f&&f.getBoundingClientRect(),n=document.getElementById("tabs").parentElement,on=r&&r.width>40&&r.height>10&&r.bottom>innerHeight-90&&r.left<innerWidth/2+200;document.documentElement.style.setProperty("--lift",on?Math.min(110,Math.max(62,innerHeight-r.top+8))+"px":"0px")};new MutationObserver(set).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});addEventListener("resize",set);addEventListener("load",()=>[300,1500,4000].forEach(t=>setTimeout(set,t)));set()})()</script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>setTimeout(()=>navigator.serviceWorker.register("sw.js"),6000))</script>
 </body>

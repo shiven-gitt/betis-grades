@@ -73,12 +73,14 @@ void main(){
   o=vec4(k,1);
 }`);
   const rip = [[0, 0, -1], [0, 0, -1], [0, 0, -1], [0, 0, -1]];
-  let ph = 0, to = 0, last = 0, clock = 0, raf = 0, slot = 0, on = true, sp = 0, spTo = 0;
+  let ph = 0, to = 0, last = 0, clock = 0, raf = 0, slot = 0, on = true, sp = 0, spTo = 0, seen = 0;
   function draw(now) {
     raf = 0;
     if (!P) return;
-    if (now - last < 30 && !still()) { raf = requestAnimationFrame(draw); return; }
-    const dt = Math.min(.06, (now - last) / 1000); last = now; clock += dt;
+    /* every frame the screen can show while something moves it; the slow drift in between needs only 30 a second */
+    const lively = Math.abs(to - ph) > .002 || Math.abs(spTo - sp) > .004 || scrollY !== seen || rip.some(x => x[2] >= 0);
+    if (now - last < (lively ? 0 : 30) && !still()) { raf = requestAnimationFrame(draw); return; }
+    const dt = Math.min(.06, (now - last) / 1000); last = now; seen = scrollY; clock += dt;
     const {gl, u} = P;
     ph += (to - ph) * (still() ? 1 : 1 - Math.exp(-dt * 2.6));
     sp += (spTo - sp) * (still() ? 1 : 1 - Math.exp(-dt * 5)); gl.uniform1f(u('sp'), sp);

@@ -226,7 +226,7 @@ void main(){
     draw(m2, ops.filter(o => o.k !== 'r').map(o => ({...o, c: '#fff', fill: o.fill && '#fff', stroke: o.stroke && '#fff'})), P, 0, 0);
     gl.bindTexture(gl.TEXTURE_2D, ink); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mask); gl.generateMipmap(gl.TEXTURE_2D);
   }
-  let raf = 0, until = 0, last = 0, cost = 0, quality = 1, slow = 0, shown = '', painted = '';
+  let raf = 0, until = 0, last = 0, cost = 0, quality = 1, slow = 0, pace = 17, shown = '', painted = '';
   const ease = (o, k, dt) => { const d = o.to - o.v; o.v = Math.abs(d) < .002 ? o.to : o.v + d * (1 - Math.exp(-k * dt)); return o.v !== o.to; };
   function frame(now) {
     raf = 0; if (!live || document.hidden) return;
@@ -250,7 +250,7 @@ void main(){
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     /* on a slow phone, trade sharpness for smoothness */
-    cost += (performance.now() - t0 - cost) * .1; slow = gap > 26 && gap < 90 && cost > 5 ? slow + 1 : Math.max(0, slow - 1); if (slow > 24 && quality > .5) { quality -= .25; slow = 0; }
+    cost += (performance.now() - t0 - cost) * .1; /* pace: the screen's own frame time, 8 ms at 120 Hz */ if (gap > 3) pace = Math.min(17, gap < pace ? pace + (gap - pace) * .2 : pace + .01); slow = gap > pace * 1.55 && gap < 90 && cost > pace * .3 ? slow + 1 : Math.max(0, slow - 1); if (slow > 24 && quality > .5) { quality -= .25; slow = 0; }
     if (now < until || busy > now || touch.on || more.some(Boolean)) kick(0);
   }
   function kick(ms = 0) { if (!live) return; until = Math.max(until, performance.now() + ms); if (!raf) { if (performance.now() - last > 200) last = performance.now() - 16; raf = requestAnimationFrame(frame); } }

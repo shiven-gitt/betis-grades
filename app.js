@@ -45,11 +45,11 @@ let shut = new Set(store.get('prism-shut', ['Higher degree']));
 let terms = [];
 let tab = 'mine', pane = 0, dept = null, editing = false, sem = '', queue = [], cur = null, semIndex = 0, mark = 0, dom = [0, 1];
 
-/* data.json: [code, name, [[year, term, average, [[cutoff, highest] | null, x8]], ...newest first]] */
+/* data.json: [code, name, [[year, term, average, [[cutoff, highest] | null, x8]], ...newest first], credits] */
 function load(rows) {
-  courses = rows.map(([code, name, sems]) => {
+  courses = rows.map(([code, name, sems, credits]) => {
     const [d, ...rest] = code.split(' '), m = rest.join('').match(/([A-Z])(\d)/) || [];
-    return {code: m.input ? d + ' ' + m.input.replace(/^[A-Z]+(?=[A-Z]\d)/, '') : code, name: title(name), dept: d, letter: m[1], level: +m[2], key: flat(code + name + (NAMES[d] || '')), sems: sems.map(([year, term, avg, grades]) => ({year, term, avg, grades}))};
+    return {code: m.input ? d + ' ' + m.input.replace(/^[A-Z]+(?=[A-Z]\d)/, '') : code, name: title(name), credits, dept: d, letter: m[1], level: +m[2], key: flat(code + name + (NAMES[d] || '')), sems: sems.map(([year, term, avg, grades]) => ({year, term, avg, grades}))};
   });
   courses.forEach(c => byCode[c.code] = c);
   depts = [...new Set(courses.map(c => c.dept))].sort();
@@ -143,10 +143,11 @@ function items(p) {
   return out.sort((x, y) => rank(x) - rank(y) || lead(x) - lead(y) || x.r - y.r || (p.worst ? y.gap - x.gap : 0) || (how === 'avg' ? (x.gap ?? 1e9) - (y.gap ?? 1e9) : 0) || x.c.code.localeCompare(y.c.code));
 }
 const val = (b, s, c = '') => `<span class="v n"><b${c && ` style="color:${c}"`}>${b}</b><small>${s}</small></span>`;
+const cred = c => c.credits ? `<i class="cr">${c.credits} credit${c.credits > 1 ? 's' : ''}</i>` : '';
 function row({c, s, gap, at}) {
   const d = domain(s), bars = segments(s, d).reverse().filter(x => x.width > 0), how = dept === 'RAM' && tab === 'all' ? 'avg' : sorts[tab];
   const v = how === 'easy' ? '<span></span>' + val(gap == null ? '–' : (gap > 0 ? '+' : '') + fmt(gap), 'to A') : how === 'avg' ? '<span></span>' + val(at < 0 ? '–' : G[at], 'at avg', COL[at]) : val(s.avg == null ? '–' : Math.round(s.avg), 'avg') + val(fmt(s.grades[0]?.[0]), 'A');
-  return `<button class="row" data-code="${esc(c.code)}"><span><small>${esc(c.code)}${ramesh(s) ? RAM : ''}</small><b>${esc(c.name)}</b></span>${v}${bars.length ? `<span class="mini">${bars.map(x => `<i style="flex:${x.width} 1 0;background:${COL[x.i]}"></i>`).join('')}${s.avg != null ? `<u style="left:${pct(s.avg, d)}%"></u>` : ''}</span>` : ''}</button>`;
+  return `<button class="row" data-code="${esc(c.code)}"><span><small>${esc(c.code)}${cred(c)}${ramesh(s) ? RAM : ''}</small><b>${esc(c.name)}</b></span>${v}${bars.length ? `<span class="mini">${bars.map(x => `<i style="flex:${x.width} 1 0;background:${COL[x.i]}"></i>`).join('')}${s.avg != null ? `<u style="left:${pct(s.avg, d)}%"></u>` : ''}</span>` : ''}</button>`;
 }
 const item = (d, press) => `<button class="item" data-d="${d}" style="--h:${hue(d)}"${press == null ? '' : ` aria-pressed="${press}"`}><b>${esc(full(d))}</b><span>${esc(d)}</span>${press == null ? '' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5"/><path d="m7.500 12.500 3 3 6-6.500"/></svg>'}</button>`;
 const byName = (a, b) => full(a).localeCompare(full(b));
@@ -358,7 +359,7 @@ function setMark(m, typing, snap) {
 function showSem(i, snap) {
   semIndex = i; const s = cur.sems[i], at = gradeFor(s, s.avg), has = s.grades.some(g => g && g[0] != null);
   $('seg').querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-selected', j === i)); thumb($('seg'), snap);
-  $('dc').innerHTML = esc(cur.code) + (ramesh(s) ? RAM : '');
+  $('dc').innerHTML = esc(cur.code) + cred(cur) + (ramesh(s) ? RAM : '');
   dom = domain(s); $('play').hidden = !has; barW = $('bands').clientWidth || 1; $('zoom').style.width = barW + 'px'; $('zoom').style.right = 'auto';
   segments(s, dom).forEach(x => [$('bands'), $('zoom')].forEach(h => { const e = h.children[x.i]; e.style.left = x.left + '%'; e.style.width = x.width + '%'; e.textContent = x.width > 5.5 ? G[x.i] : ''; }));
   Glyph.cuts(s.grades.map(g => g && g[0] != null ? pct(g[0], dom) / 100 : -1));

@@ -125,7 +125,7 @@ const Calendar = (() => {
     const t = today(), sec = id => `<section id="${id}"></section>`, wide = innerWidth >= 980; day ??= T.from && t < T.from ? T.from : t;
     root.innerHTML = `<div class="top"><div class="wk"><label><span id="when"></span><input type="date" id="jump" aria-label="Go to a date"></label><button class="ic glass" id="pw" aria-label="Week before"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button class="ic glass" id="nw" aria-label="Week after"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div><div id="week" class="hold" role="tablist" aria-label="Days"></div>${wide ? sec('exams') : ''}</div>
 <div class="low">${sec('aday')}${sec('todo')}${wide ? '' : sec('exams')}${sec('dates')}${T.stale ? '' : `<button id="ics">Add to my phone's calendar</button><p class="quiet mid">From the tentative timetable of ${T.asof}. The final one can move hours, rooms and exams.</p>`}</div>`;
-    to(day, 'start'); todo(); exams(); dates();
+    to(day, 'start'); todo(); exams(); dates(); const w = $('week'); new ResizeObserver(() => w.isConnected && mark(true)).observe(w);
   }
   const redo = () => { const y = scrollY; gather(); week(); agenda(); todo(); exams(); dates(); scrollTo(0, y); };
   const over = x => { const b = [...$('week').querySelectorAll('button')], r = $('week').getBoundingClientRect(); return b[clamp(Math.floor((x - r.left) / r.width * b.length), 0, b.length - 1)].dataset.on; };
@@ -151,7 +151,6 @@ const Calendar = (() => {
     },
     change(e) { if (e.target.id === 'jump' && e.target.value) to(e.target.value, 'week'); }
   };
-  addEventListener('resize', () => $('week') && mark(true));
 
   return {
     title: 'Calendar', ics,

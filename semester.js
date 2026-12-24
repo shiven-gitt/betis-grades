@@ -13,6 +13,8 @@ const Semester = (() => {
     host.innerHTML = `<em></em><svg aria-hidden="true"><defs><linearGradient id="pg" gradientUnits="userSpaceOnUse" x1="0" x2="0">${G.slice(0, 7).map((_, i) => `<stop offset="${i / 6}" style="stop-color:${COL[i]}"/>`).join('')}</linearGradient></defs><path class="soft"/><path class="line" stroke="url(#pg)"/>${ids.map(() => '<circle r="4.5"/><text text-anchor="middle"/>').join('')}</svg>${ids.map(id => `<button role="tab" data-id="${id}" aria-label="${Plan.long(id)}">${id}</button>`).join('')}`;
     pts = ids.map(() => Spring((TOP + LOW) / 2, 210, 17, ask)); lens = Spring(0, 430, 30, x => { const e = $('path')?.firstElementChild; if (e) e.style.transform = `translateX(${x}px)`; });
     place(true); aimAll(true);
+    /* a scrollbar can appear after this is laid out and make it narrower */
+    new ResizeObserver(() => { if (host.isConnected) { place(true); ask(); } }).observe(host);
   }
   const col = () => $('path').clientWidth / pts.length;
   function place(snap) { const w = col(), e = $('path').firstElementChild; e.style.width = w + 'px'; lens[snap ? 'set' : 'go'](idx(cur) * w); [...$('path').querySelectorAll('button')].forEach(b => b.setAttribute('aria-selected', b.dataset.id === cur)); }
@@ -198,7 +200,6 @@ const Semester = (() => {
     }
   };
   document.addEventListener('pointerdown', e => { const h = $('myhits'); if (h && !h.hidden && !e.target.closest('#myhits,#myaddbox')) { h.hidden = true; aimSlot(-1); } });
-  addEventListener('resize', () => { if ($('path') && pts.length) { place(true); ask(); } });
 
   const host = body => { const root = document.createElement('div'); root.id = 'cg'; body.append(root); for (const k in events) root.addEventListener(k, events[k]); return root; };
   return {

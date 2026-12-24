@@ -1,8 +1,8 @@
 const $ = id => document.getElementById(id);
 const G = ['A', 'A-', 'B', 'B-', 'C', 'C-', 'D', 'E'], COL = G.map((_, i) => `var(--g${i})`);
 const TERMS = {1: 'Sem 1', 2: 'Sem 2', 3: 'Summer'};
-const NAMES = {BIO: 'Biology', BIOT: 'Biotechnology', BITS: 'Institute-wide', CE: 'Civil', CHE: 'Chemical', CHEM: 'Chemistry', CS: 'Computer Science', DE: 'Design Engg', ECE: 'Electronics & Comm', ECON: 'Economics', EE: 'Environmental', EEE: 'Electrical', FIN: 'Finance', GS: 'General Studies', HSS: 'Humanities', INSTR: 'Instrumentation', IS: 'Information Systems', MAC: 'Math & Computing', MATH: 'Mathematics', ME: 'Mechanical', MEL: 'Microelectronics', MF: 'Manufacturing', MGTS: 'Management', MPBA: 'Business Analytics', MPH: 'Public Health', MSE: 'Manufacturing Systems', MST: 'Materials', MUSIC: 'Music', PHA: 'Pharmacy', PHY: 'Physics', SAN: 'Sanitation', SS: 'Software Systems'};
-const FULL = {ECE: 'Electronics & Comm', EEE: 'Electrical & Electronics', INSTR: 'Electronics & Instru', MAC: 'Math & Computing', DE: 'Design Engineering', EE: 'Environmental Engineering'};
+const NAMES = {BIO: 'Biology', BIOT: 'Biotechnology', BITS: 'Institute-wide', CE: 'Civil', CHE: 'Chemical', CHEM: 'Chemistry', CS: 'Computer Science', DE: 'Design Engineering', ECE: 'Electronics & Comm', ECON: 'Economics', EE: 'Environmental', EEE: 'Electrical', FIN: 'Finance', GS: 'General Studies', HSS: 'Humanities', INSTR: 'Instrumentation', IS: 'Information Systems', MAC: 'Math & Computing', MATH: 'Mathematics', ME: 'Mechanical', MEL: 'Microelectronics', MF: 'Manufacturing', MGTS: 'Management', MPBA: 'Business Analytics', MPH: 'Public Health', MSE: 'Manufacturing Systems', MST: 'Materials', MUSIC: 'Music', PHA: 'Pharmacy', PHY: 'Physics', SAN: 'Sanitation', SS: 'Software Systems'};
+const FULL = {ECE: 'Electronics & Communication', EEE: 'Electrical & Electronics', INSTR: 'Electronics & Instrumentation', MAC: 'Mathematics & Computing', EE: 'Environmental Engineering'};
 const full = d => FULL[d] || NAMES[d] || d;
 const BRANCHES = ['BIO', 'BIOT', 'CE', 'CHE', 'CHEM', 'CS', 'ECE', 'ECON', 'EEE', 'GS', 'INSTR', 'MAC', 'MATH', 'ME', 'MF', 'PHA', 'PHY'];
 /* "Humanities Elective Courses", bits-pilani.ac.in/pilani/humanities-and-social-sciences/courses, read 23 Dec 2026 */
@@ -32,11 +32,29 @@ const ID = {A1: 'CHE', A2: 'CE', A3: 'EEE', A4: 'ME', A5: 'PHA', A7: 'CS', A8: '
 const decode = s => (s.toUpperCase().replace(/[^A-Z0-9]/g, '').match(/^(?:F?\d{4})?([A-D][0-9A-D])([A-D][0-9A-D])?/) || []).slice(1).map(x => ID[x]).filter(Boolean);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const fmt = n => n == null ? '–' : String(Math.round(n * 10) / 10);
-const flat = s => s.toLowerCase().replace(/[\s\-_]/g, '');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const store = {get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }};
-const KEEP = new Set('DNA RNA II III IV VLSI FPGA MEMS AI IPR CAD ODE IC IT RF FEM EM'.split(' ')), SMALL = new Set('and of for in to with the on from its by'.split(' '));
-const title = s => { let first = true; return s.replace(/[A-Za-z']+/g, w => { const f = first; first = false; const l = w.toLowerCase(); return KEEP.has(w) ? w : !f && SMALL.has(l) ? l : l[0].toUpperCase() + l.slice(1); }); };
+const words = s => s.toLowerCase().replace(/&/g, ' and ').replace(/[.'’]/g, '').replace(/\bengg\b/g, 'engin').match(/[a-z0-9]+/g) || [];
+const flat = s => words(s).join(''), MINOR = new Set('and of for in to with the on from its by'.split(' ')), NUMERAL = /^(i{1,3}|iv)$/;
+const main = w => w.some(x => !MINOR.has(x)) ? w.filter(x => !MINOR.has(x)) : w;
+/* what a search looks through; the initials are there because people type dsa, mos or drm */
+function lookup(code, name, dept) {
+  const n = words(name).filter(x => !NUMERAL.test(x)), first = a => a.map(x => x[0]).join('');
+  return {code: flat(code), all: flat(code + name + dept), words: words(name + ' ' + dept), first: [n, n.filter(x => x !== 'and'), main(n)].map(first)};
+}
+/* "mgmt" is short for "management": same first letter, the others in order */
+const brief = (a, b) => { let i = 0; for (const ch of b) if (ch === a[i]) i++; return a[0] === b[0] && i === a.length; };
+/* course -> 1 code, 2 initials, 3 part of the initials, 4 every word found somewhere, 5 shortened words, kept only when nothing else fits */
+function seek(text) {
+  const w = main(words(text)), q = flat(text), hits = new Map(); if (!q) return null;
+  for (const c of courses) {
+    const f = c.find, run = a => a.length > 1 && f.first[2].includes(a), part = a => f.all.includes(a) || run(a);
+    const r = f.code.startsWith(q) ? 1 : f.first.includes(q) ? 2 : run(q) ? 3 : f.all.includes(q) || w.every(part) ? 4 : w.every(a => part(a) || f.words.some(b => brief(a, b))) ? 5 : 0;
+    if (r) hits.set(c, r);
+  }
+  if ([...hits.values()].some(r => r < 5)) for (const [c, r] of hits) if (r > 4) hits.delete(c);
+  return hits;
+}
 
 let courses = [], byCode = {}, depts = [];
 let picks = store.get('prism-branches', []), saved = new Set(store.get('prism-saved', []));
@@ -50,7 +68,7 @@ let tab = 'mine', pane = 0, dept = null, editing = false, sem = '', queue = [], 
 function load(rows) {
   courses = rows.map(([code, name, sems, credits, needs]) => {
     const [d, ...rest] = code.split(' '), m = rest.join('').match(/([A-Z])(\d)/) || [];
-    return {code: m.input ? d + ' ' + m.input.replace(/^[A-Z]+(?=[A-Z]\d)/, '') : code, name: title(name), credits, needs, dept: d, letter: m[1], level: +m[2], key: flat(code + name + (NAMES[d] || '')), sems: sems.map(([year, term, avg, grades]) => ({year, term, avg, grades}))};
+    return {code: m.input ? d + ' ' + m.input.replace(/^[A-Z]+(?=[A-Z]\d)/, '') : code, name, credits, needs, dept: d, letter: m[1], level: +m[2], find: lookup(code, name, NAMES[d] || ''), sems: sems.map(([year, term, avg, grades]) => ({year, term, avg, grades}))};
   });
   courses.forEach(c => byCode[c.code] = c);
   depts = [...new Set(courses.map(c => c.dept))].sort();
@@ -130,16 +148,16 @@ function panes() {
   return dept ? [branch(dept)] : [{title: 'Explore', index: true}];
 }
 function items(p) {
-  const q = p.find ? flat($('q').value) : '', how = p.worst ? 'avg' : sorts[tab], out = [];
+  const hits = p.find ? seek($('q').value) : null, how = p.worst ? 'avg' : sorts[tab], out = [];
   for (const c of courses) {
-    if (!p.list(c) || (q && !c.key.includes(q))) continue;
+    if (!p.list(c) || (hits && !hits.has(c))) continue;
     const s = sem ? c.sems.find(s => s.year + '|' + s.term === sem) : c.sems[0]; if (!s || (p.worst && !ramesh(s))) continue;
     const a = s.grades[0]?.[0], gap = a != null && s.avg != null ? a - s.avg : null, at = gradeFor(s, s.avg);
     out.push({c, s, gap, at, r: p.worst ? -(at < 0 ? 99 : at) : how === 'easy' ? gap ?? 1e9 : how === 'avg' ? (at < 0 ? 99 : at) : 0});
   }
   const g = p.group || (how === 'code' && (p.d || dept) ? x => LEVEL(x) : () => '');
   const order = ['', 'Core', 'Electives', 'First year', '100 level', '200 level', '300 level', '400 level', 'Higher degree', 'Other'];
-  const lead = x => q && flat(x.c.code).startsWith(q) ? 0 : 1, rank = x => { const i = order.indexOf(x.g); return i < 0 ? 50 : i; };
+  const lead = x => hits?.get(x.c) || 0, rank = x => { const i = order.indexOf(x.g); return i < 0 ? 50 : i; };
   out.forEach(x => x.g = g(x.c));
   return out.sort((x, y) => rank(x) - rank(y) || lead(x) - lead(y) || x.r - y.r || (p.worst ? y.gap - x.gap : 0) || (how === 'avg' ? (x.gap ?? 1e9) - (y.gap ?? 1e9) : 0) || x.c.code.localeCompare(y.c.code));
 }
@@ -152,12 +170,12 @@ function needLine(c) {
   const before = [], along = [];
   for (const g of c.needs.split(' & ')) {
     const same = new Map();
-    for (const k of g.split(' / ')) { const [code, given] = k.replace('~', '').split('='), name = byCode[code]?.name || given, key = name.toLowerCase().slice(0, 20); same.has(key) ? same.get(key).push({code, name}) : same.set(key, [{code, name}]); }
-    const words = [...same.values()].map(o => {
+    for (const k of g.split(' / ')) { const [code, given] = k.replace('~', '').split('='), name = byCode[code]?.name || given, key = words(name).filter(x => !NUMERAL.test(x)).join(' '); same.has(key) ? same.get(key).push({code, name}) : same.set(key, [{code, name}]); }
+    const each = [...same.values()].map(o => {
       const depts = o.map(x => x.code.split(' ')[0]), rank = x => byCode[x.code] ? (picks.includes(x.code.split(' ')[0]) ? 0 : x.code.startsWith(c.dept + ' ') ? 1 : 2) : 3, best = [...o].sort((x, y) => rank(x) - rank(y))[0];
       return (byCode[best.code] ? `<a href="#c-${best.code.replace(/\s+/g, '-')}" data-c="${best.code}">${esc(best.name)}</a>` : esc(best.name)) + (o.length > 1 ? ' from ' + list(depts, 'or') : '');
     });
-    (g[0] === '~' ? along : before).push(list(words, 'or'));
+    (g[0] === '~' ? along : before).push(list(each, 'or'));
   }
   const all = a => list(a, 'and', a.some(x => / or /.test(x)) ? ',' : '');
   return 'Needs ' + (before.length ? all(before) + (along.length ? ' first, and ' : '') : '') + (along.length ? all(along) + ' before or in the same semester' : '');
@@ -394,7 +412,7 @@ let closing = false, source = null, trail = [];
 function openCourse(code, el, way = 0) {
   if (!byCode[code]) return; const inside = way && dlg.open && !closing; if (inside && way > 0) trail.push(cur.code); if (!inside) trail = [];
   cur = byCode[code]; closing = false; $('need').innerHTML = needLine(cur); $('prev').hidden = !trail.length; $('prev').lastElementChild.textContent = byCode[trail.at(-1)]?.name || '';
-  $('dn').textContent = cur.name; $('star').setAttribute('aria-pressed', saved.has(code));
+  $('dn').textContent = cur.name; $('dn').className = cur.name.length > 32 ? 'long' : ''; $('star').setAttribute('aria-pressed', saved.has(code));
   $('seg').innerHTML = '<em></em>' + cur.sems.map(s => `<button role="tab">${esc(s.year.replace(/-20/, '-'))} ${TERMS[s.term] || s.term}</button>`).join('');
   $('seg').hidden = false; dlg.classList.remove('closing'); sheet.getAnimations().forEach(a => a.cancel()); sheet.style.transform = '';
   if (!dlg.open) dlg.showModal(); sheet.scrollTop = 0; document.activeElement?.blur();

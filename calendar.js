@@ -1,0 +1,174 @@
+/* This semester as a calendar: a week at a glance, the picked day, the exams, the holidays. The courses are the ones in the CGPA's
+   current semester; hours, rooms, exams and dates are AUGSD's timetable (table.json). */
+const Calendar = (() => {
+  const LETTER = 'MTWHFS', DAYS = 'Monday Tuesday Wednesday Thursday Friday Saturday Sunday'.split(' '), MONTHS = 'January February March April May June July August September October November December'.split(' ');
+  const KIND = {L: 'Lecture', T: 'Tutorial', P: 'Lab'}, EXAM = {FN1: [9.5, 11], FN2: [11.5, 13], AN1: [14, 15.5], AN2: [16, 17.5], FN: [8, 11], AN: [15, 18]}, TINT = [262, 158, 38, 212, 330, 96, 12, 186, 294, 62, 130, 240];
+  let list = [], T = null, day = null, open = null, lens, hold = null;
+
+  /* ---- dates are "2027-01-07"; noon keeps clocks out of it ---- */
+  const D = s => new Date(s + 'T12:00'), iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, plus = (s, n) => { const d = D(s); d.setDate(d.getDate() + n); return iso(d); };
+  const wd = s => (D(s).getDay() + 6) % 7, monday = s => plus(s, -wd(s)), apart = (a, b) => Math.round((D(b) - D(a)) / 864e5), short = s => `${D(s).getDate()} ${MONTHS[D(s).getMonth()].slice(0, 3)}`;
+  const clock = h => `${(Math.floor(h) + 11) % 12 + 1}:${String(Math.round(h % 1 * 60)).padStart(2, '0')}`, half = h => h < 12 ? 'am' : 'pm', range = (a, b) => `${clock(a)}${half(a) === half(b) ? '' : ' ' + half(a)} to ${clock(b)} ${half(b)}`, today = () => iso(Plan.today());
+  const exam = s => { if (!s) return null; const [d, k] = s.split(' '), [dd, mm] = d.split('/'); return {on: `${T.year + 1}-${mm}-${dd}`, at: EXAM[k]}; };
+  const hours = s => (s.match(/[MTWHFS][\dA-C]/g) || []).map(x => [LETTER.indexOf(x[0]), parseInt(x[1], 16) + 7]);
+
+  /* ---- sections: yours if you chose, else the first set that fits together, without Saturdays if possible ---- */
+  function arrange(all) {
+    const need = [], took = new Map(), hit = s => hours(s[1]).map(x => took.get(x.join())).find(Boolean), lay = (c, k, s) => { c.pick[k] = s; hours(s[1]).forEach(x => took.set(x.join(), c.name)); }, lift = (c, k, s) => { delete c.pick[k]; hours(s[1]).forEach(x => took.delete(x.join())); }; let clash = null;
+    for (const c of all) {
+      c.pick = {}; const mine = Plan.me.t[c.code] || {};
+      for (const k of new Set(c.sec.map(s => s[0][0]))) { const any = c.sec.filter(s => s[0][0] === k), one = any.find(s => s[0] === mine[k]) || (any.length === 1 && any[0]); if (one) { clash ??= hit(one); lay(c, k, one); } else need.push([c, k, any.sort((a, b) => /S/.test(a[1]) - /S/.test(b[1]) || a[0].localeCompare(b[0], undefined, {numeric: true}))]); }
+    }
+    need.sort((a, b) => a[2].length - b[2].length); let tries = 0;
+    const fit = i => { if (i === need.length) return true; if (++tries > 3000) return false; const [c, k, any] = need[i]; for (const s of any) { if (hit(s)) continue; lay(c, k, s); if (fit(i + 1)) return true; lift(c, k, s); } return false; };
+    if (!fit(0)) for (const [c, k, any] of need) if (!c.pick[k]) { const s = any.find(s => !hit(s)) || any[0]; clash ??= hit(s); lay(c, k, s); }
+    return clash;
+  }
+  function gather() {
+    T = Plan.table; const [y, h] = Plan.term(); list = []; if (!T || T.year !== y || T.sem !== h) { T = T && {...T, c: {}, days: [], from: '', to: '', stale: true}; return; }
+    const rows = Plan.sem(Plan.now()).rows.filter(x => x.c && !x.c.includes('|')), seen = new Set();
+    for (const x of rows) { const t = T.c[x.c]; if (!t || seen.has(x.c)) continue; seen.add(x.c); list.push({code: x.c, name: Plan.name(x), mid: exam(t[0]), comp: exam(t[1]), sec: t[2], tint: TINT[list.length % TINT.length]}); }
+    arrange(list);
+  }
+
+  /* ---- everything on one date, by the clock ---- */
+  const holiday = s => T.days.find(d => d[0] === s && d[2]), special = s => T.days.filter(d => d[0] === s && !d[2] && (!d[3] || d[3] === Plan.now()));
+  const teaching = s => T.from && s >= T.from && s <= T.to && !(s >= T.mid[0] && s <= T.mid[1]) && !holiday(s);
+  function events(s) {
+    const out = [];
+    if (teaching(s)) for (const c of list) for (const k in c.pick) {
+      const [name, at, room, who] = c.pick[k], hs = hours(at).filter(x => x[0] === wd(s)).map(x => x[1]).sort((a, b) => a - b);
+      for (let i = 0; i < hs.length; i++) { let j = i; while (hs[j + 1] === hs[j] + 1) j++; out.push({c, k, sec: name, room, who, a: hs[i], b: hs[j] + 5 / 6}); i = j; }
+    }
+    for (const c of list) for (const k of ['mid', 'comp']) if (c[k]?.on === s) out.push({c, exam: k === 'mid' ? 'Midsem' : 'Compre', a: c[k].at[0], b: c[k].at[1]});
+    Plan.me.d.forEach((o, i) => o.on === s && out.push({own: i, text: o.t, a: o.at ?? 0, b: o.at ?? 0}));
+    out.sort((x, y) => x.a - y.a); out.forEach((x, i) => out.forEach((y, j) => { if (i !== j && x.c && y.c && x.a < y.b && y.a < x.b) x.clash = y.c.name; })); return out;
+  }
+
+  /* ---- the week ---- */
+  const weekDays = () => { const m = monday(day), a = Array.from({length: 7}, (_, i) => plus(m, i)); return a.filter((s, i) => i < 5 || events(s).length || s === day || (i === 5 && list.some(c => Object.values(c.pick).some(p => /S/.test(p[1]))))); };
+  const span = a => { const [x, y] = [D(a[0]), D(a.at(-1))]; return x.getMonth() === y.getMonth() ? `${x.getDate()} to ${y.getDate()} ${MONTHS[x.getMonth()]}` : `${x.getDate()} ${MONTHS[x.getMonth()].slice(0, 3)} to ${y.getDate()} ${MONTHS[y.getMonth()].slice(0, 3)}`; };
+  function week(dx) {
+    const days = weekDays(), host = $('week'), all = days.map(events), lo = 8, hi = Math.max(18, ...all.flat().map(e => Math.ceil(e.b))), px = 13;
+    $('when').textContent = span(days); host.style.setProperty('--rows', hi - lo);
+    host.innerHTML = '<em></em>' + days.map((s, i) => `<button role="tab" data-on="${s}" aria-label="${DAYS[wd(s)]} ${short(s)}" class="${holiday(s) ? 'off' : ''}${s === today() ? ' now' : ''}"><span>${all[i].map(e => e.c ? `<i class="${e.exam ? 'x' : ''}${e.clash ? ' bad' : ''}" style="--h:${e.c.tint};top:${(e.a - lo) * px}px;height:${Math.max(9, (e.b - e.a) * px)}px"></i>` : '').join('')}${all[i].some(e => 'own' in e) ? '<u></u>' : ''}</span><small>${DAYS[wd(s)].slice(0, 3)}</small><b class="n">${D(s).getDate()}</b></button>`).join('');
+    lens = Spring(0, 430, 30, x => { const e = $('week')?.firstElementChild; if (e) e.style.transform = `translateX(${x}px)`; }); mark(true);
+    if (dx) [...host.children].slice(1).forEach((b, i) => anim(b, {opacity: 0, transform: `translateX(${dx * 60}px)`}, SNAPPY, i * 22));
+  }
+  function mark(snap) { const b = [...$('week').querySelectorAll('button')], i = Math.max(0, b.findIndex(x => x.dataset.on === day)), w = $('week').clientWidth / b.length; $('week').firstElementChild.style.width = w + 'px'; lens[snap ? 'set' : 'go'](i * w); b.forEach((x, k) => x.setAttribute('aria-selected', k === i)); }
+  function to(s, how) {
+    if (s === day && !how) return; const same = monday(s) === monday(day || s) && !how, dx = Math.sign(apart(day || s, s)); day = s; open = null;
+    same && weekDays().length === $('week').children.length - 1 ? mark() : week(how === 'start' ? 0 : dx); agenda(); if (how !== 'start') [...$('aday').children].forEach((e, i) => anim(e, {opacity: 0, transform: `translateX(${dx * 46}px)`}, SNAPPY, i * 24));
+  }
+
+  /* ---- the picked day ---- */
+  function empty(s) {
+    const h = holiday(s); if (h) return ''; if (T.stale) return 'The timetable for this semester is not out here yet. Your own dates still work.'; if (!list.length) return 'None of your courses this semester have fixed hours. Add them under CGPA.';
+    if (s < T.from) return 'No classes yet.'; if (s >= T.mid[0] && s <= T.mid[1]) return 'No midsem today.'; if (s > T.to) return s >= T.comp[0] && s <= T.comp[1] ? 'No compre today.' : 'No classes.'; return wd(s) > 4 ? 'No classes.' : 'A day without classes.';
+  }
+  const row = (e, i) => 'own' in e ? `<div class="ev own"><time class="n">${e.a ? clock(e.a) + `<small>${half(e.a)}</small>` : ''}</time><span><b>${esc(e.text)}</b></span><button class="rmday" data-own="${e.own}" aria-label="Remove ${esc(e.text)}"><svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>`
+    : `<div class="ev${e.exam ? ' ex' : ''}" style="--h:${e.c.tint}"><button class="ln" data-ev="${i}" aria-expanded="${open === i}"><time class="n">${clock(e.a)}<small>${half(e.a)}</small></time><span><b>${esc(e.c.name)}</b><small>${e.exam ? `${e.exam}, until ${clock(e.b)}` : `${KIND[e.k]}${e.b - e.a > 1 ? `, until ${clock(e.b)}` : ''}${e.room ? ', room ' + e.room : ''}`}</small>${e.clash ? `<small class="bad">Same time as ${esc(e.clash)}</small>` : ''}</span>${!e.exam && many(e) ? `<em class="n">${e.sec}</em>` : ''}</button>${open === i ? more(e) : ''}</div>`;
+  const many = e => e.c.sec.filter(s => s[0][0] === e.k).length > 1;
+  const when = at => { const h = hours(at), by = new Map(); for (const [d, x] of h) by.set(d, [...(by.get(d) || []), x]); return [...by].map(([d, x]) => `${DAYS[d].slice(0, 3)} ${clock(Math.min(...x))}${x.length > 1 ? ' to ' + clock(Math.max(...x) + 5 / 6) : ''}`).join(', '); };
+  function more(e) {
+    if (e.exam) return `<div class="secs"><p>${short(e.c.mid?.on || day)}${e.c.comp ? ` midsem, ${short(e.c.comp.on)} compre` : ' midsem'}</p></div>`; const all = e.c.sec.filter(s => s[0][0] === e.k); if (all.length === 1) return `<div class="secs"><p>${esc(e.who || '')}${e.who ? '<br>' : ''}${when(all[0][1])}</p></div>`;
+    const busy = new Map(); for (const c of list) for (const k in c.pick) if (!(c === e.c && k === e.k)) hours(c.pick[k][1]).forEach(x => busy.set(x.join(), c.name));
+    return `<div class="secs">${all.map(s => { const hit = hours(s[1]).map(x => busy.get(x.join())).find(Boolean); return `<button data-sec="${s[0]}" aria-pressed="${s[0] === e.sec}"><b class="n">${s[0]}</b><span>${when(s[1])}<small${hit ? ' class="bad"' : ''}>${hit ? 'Same time as ' + esc(hit) : esc(s[3])}</small></span><svg viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></button>`; }).join('')}</div>`;
+  }
+  let evs = [];
+  function agenda() {
+    evs = events(day); const h = holiday(day), n = apart(today(), day), note = [h?.[1], ...special(day).map(d => d[1])].filter(Boolean).join('. ') || (n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : '');
+    $('aday').innerHTML = `<h2>${DAYS[wd(day)]}<span>, ${short(day)}</span><small>${esc(note)}</small></h2>${evs.length ? `<div class="panel evs">${evs.map(row).join('')}</div>` : `<p class="quiet">${empty(day)}</p>`}<label class="glass addday"><input id="newday" enterkeyhint="done" maxlength="60" autocomplete="off" placeholder="Add to ${short(day)}, like quiz at 5 pm" aria-label="Add something on ${short(day)}"></label>`;
+  }
+
+  /* ---- courses still to be picked, and the ones without hours ---- */
+  function todo() {
+    const r = T.stale ? [] : Plan.sem(Plan.now()).rows.map((x, i) => ({x, i})), open_ = r.filter(o => o.x.k || o.x.c.includes('|')), loose = r.filter(o => o.x.c && !o.x.c.includes('|') && !T.c[o.x.c]);
+    $('todo').innerHTML = (open_.length ? `<h2>Still to choose</h2><div class="panel evs">${open_.map(({x, i}) => `<div class="ev pickme"><span><b>${esc(x.k ? Plan.name(x) : 'One of these')}</b><small>${x.u} credits</small></span>${x.k ? `<button data-slot="${i}">Choose</button>` : x.c.split('|').map(k => `<button data-row="${i}" data-take="${esc(k)}">${esc((Plan.info(k)?.name || k).replace(/^Principles of /, ''))}</button>`).join('')}</div>`).join('')}</div>` : '') + (loose.length ? `<p class="quiet">No fixed hours: ${list_(loose.map(o => esc(Plan.name(o.x))))}.</p>` : '');
+  }
+
+  /* ---- exams, with the days between them ---- */
+  function exams() {
+    const block = (k, title) => {
+      const a = list.filter(c => c[k]).sort((x, y) => (x[k].on + x[k].at[0].toFixed(1).padStart(4, '0')).localeCompare(y[k].on + y[k].at[0].toFixed(1).padStart(4, '0'))), none = list.filter(c => !c[k]); if (!a.length) return '';
+      return `<h2>${title}<small>${short(a[0][k].on)}${a.length > 1 ? ` to ${short(a.at(-1)[k].on)}` : ''}</small></h2><div class="panel evs">${a.map((c, i) => { const p = a[i - 1], gap = p ? apart(p[k].on, c[k].on) - 1 : null, hit = [p, a[i + 1]].find(o => o && o[k].on === c[k].on && o[k].at[0] === c[k].at[0]); return `<div class="ev ex" style="--h:${c.tint}"><button class="ln" data-go="${c[k].on}"><time class="n">${D(c[k].on).getDate()}<small>${DAYS[wd(c[k].on)].slice(0, 3)}</small></time><span><b>${esc(c.name)}</b><small>${range(...c[k].at)}</small>${hit ? `<small class="bad">Same time as ${esc(hit.name)}</small>` : ''}</span>${gap == null || hit ? '' : `<em${gap < 1 ? ' class="tight"' : ''}>${gap < 0 ? 'same day' : gap === 0 ? 'next day' : gap === 1 ? '1 free day' : gap + ' free days'}</em>`}</button></div>`; }).join('')}</div>${none.length ? `<p class="quiet">${list_(none.map(c => esc(c.name)))}: date from the instructor.</p>` : ''}`;
+    };
+    $('exams').innerHTML = block('mid', 'Midsems') + block('comp', 'Compres');
+  }
+  const list_ = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
+  function dates() {
+    const t = today(), a = [...T.days.filter(d => !d[3] || d[3] === Plan.now()).map(d => ({on: d[0], text: d[1], off: d[2]})), ...Plan.me.d.map(o => ({on: o.on, text: o.t, own: 1}))].filter(d => d.on >= t).sort((x, y) => x.on.localeCompare(y.on)); let m = '';
+    $('dates').innerHTML = a.length ? `<h2>Dates</h2><div class="days">${a.map(d => { const k = MONTHS[D(d.on).getMonth()], h = k !== m ? `<h3>${m = k}</h3>` : ''; return `${h}<button data-go="${d.on}"${d.off ? ' class="off"' : d.own ? ' class="mine"' : ''}><b class="n">${D(d.on).getDate()}</b><small>${DAYS[wd(d.on)].slice(0, 3)}</small><span>${esc(d.text)}</span></button>`; }).join('')}</div>` : '';
+  }
+
+  /* ---- the same semester as a file for the phone's own calendar ---- */
+  function ics() {
+    const z = (s, h) => { const d = new Date(Date.UTC(+s.slice(0, 4), s.slice(5, 7) - 1, +s.slice(8), 0, Math.round(h * 60) - 330)); return d.toISOString().replace(/[-:]|\.\d+/g, ''); }, text = s => s.replace(/[\\;,]/g, '\\$&'), out = ['BEGIN:VCALENDAR', 'VERSION:2.0', "PRODID:-//Beti's Grades//EN", 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Semester ' + Plan.now()], stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
+    const add = (id, lines) => out.push('BEGIN:VEVENT', `UID:${id.replace(/[^\w-]/g, '')}-${T.year}${T.sem}@betis-grades`, 'DTSTAMP:' + stamp, ...lines, 'END:VEVENT');
+    if (!T.stale) for (const c of list) {
+      for (const k in c.pick) { const [name, at, room, who] = c.pick[k]; for (let d = 0; d < 6; d++) { const hs = hours(at).filter(x => x[0] === d).map(x => x[1]).sort((a, b) => a - b); for (let i = 0; i < hs.length; i++) { let j = i; while (hs[j + 1] === hs[j] + 1) j++; const all = []; for (let s = plus(monday(T.from), d); s <= T.to; s = plus(s, 7)) if (s >= T.from) all.push(s); const skip = all.filter(s => !teaching(s)); add(`${c.code}-${name}-${d}${hs[i]}`, [`DTSTART:${z(all[0], hs[i])}`, `DTEND:${z(all[0], hs[j] + 5 / 6)}`, `RRULE:FREQ=WEEKLY;UNTIL=${z(T.to, 23.5)}`, ...skip.map(s => `EXDATE:${z(s, hs[i])}`), `SUMMARY:${text(c.name)}, ${KIND[k].toLowerCase()}`, `DESCRIPTION:${text(`${c.code} ${name}${who ? ', ' + who : ''}. From the tentative timetable of ${T.asof}.`)}`, ...(room ? ['LOCATION:' + room] : [])]); i = j; } } }
+      for (const [k, n] of [['mid', 'midsem'], ['comp', 'compre']]) if (c[k]) add(`${c.code}-${k}`, [`DTSTART:${z(c[k].on, c[k].at[0])}`, `DTEND:${z(c[k].on, c[k].at[1])}`, `SUMMARY:${text(c.name)} ${n}`, `DESCRIPTION:${text(`${c.code}. From the tentative timetable of ${T.asof}.`)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${text(c.name)} ${n}`, 'TRIGGER:-P1D', 'END:VALARM']);
+    }
+    Plan.me.d.forEach((o, i) => add(`own-${o.on}-${i}`, o.at ? [`DTSTART:${z(o.on, o.at)}`, `DTEND:${z(o.on, o.at + 1)}`, 'SUMMARY:' + text(o.t)] : [`DTSTART;VALUE=DATE:${o.on.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${plus(o.on, 1).replace(/-/g, '')}`, 'SUMMARY:' + text(o.t)]));
+    /* lines longer than 74 bytes are folded, as the format asks */
+    const enc = new TextEncoder(), fold = l => { const r = []; let cur = ''; for (const ch of l) { if (enc.encode(cur + ch).length > 73) { r.push(cur); cur = ' '; } cur += ch; } return [...r, cur].join('\r\n'); };
+    return [...out, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+  }
+  async function send() {
+    const f = new File([ics()], `Semester ${Plan.now()}.ics`, {type: 'text/calendar'});
+    if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({files: [f]})) { try { return await navigator.share({files: [f]}); } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+
+  function main(root) {
+    gather(); if (!T) { root.innerHTML = '<p class="none">The timetable did not load. Reopen the page.</p>'; return; }
+    const t = today(), sec = id => `<section id="${id}"></section>`, wide = innerWidth >= 980; day ??= T.from && t < T.from ? T.from : t;
+    root.innerHTML = `<div class="top"><div class="wk"><label><span id="when"></span><input type="date" id="jump" aria-label="Go to a date"></label><button class="ic glass" id="pw" aria-label="Week before"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button class="ic glass" id="nw" aria-label="Week after"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div><div id="week" class="hold" role="tablist" aria-label="Days"></div>${wide ? sec('exams') : ''}</div>
+<div class="low">${sec('aday')}${sec('todo')}${wide ? '' : sec('exams')}${sec('dates')}${T.stale ? '' : `<button id="ics">Add to my phone's calendar</button><p class="quiet mid">From the tentative timetable of ${T.asof}. The final one can move hours, rooms and exams.</p>`}</div>`;
+    to(day, 'start'); todo(); exams(); dates();
+  }
+  const redo = () => { const y = scrollY; gather(); week(); agenda(); todo(); exams(); dates(); scrollTo(0, y); };
+  const over = x => { const b = [...$('week').querySelectorAll('button')], r = $('week').getBoundingClientRect(); return b[clamp(Math.floor((x - r.left) / r.width * b.length), 0, b.length - 1)].dataset.on; };
+  const events_ = {
+    pointerdown(e) { const el = e.target.closest('.hold'); if (!el) return; hold = {x: e.clientX, on: e.pointerType === 'mouse'}; el.setPointerCapture(e.pointerId); if (hold.on) to(over(e.clientX)); },
+    pointermove(e) { if (!hold) return; if (Math.abs(e.clientX - hold.x) > 6) hold.on = true; if (hold.on) to(over(e.clientX)); },
+    pointerup(e) { if (hold) to(over(e.clientX)); hold = null; }, pointercancel() { hold = null; },
+    keydown(e) {
+      const d = {ArrowLeft: -1, ArrowRight: 1}[e.key], b = e.target.closest('#week button'); if (d && b) { e.preventDefault(); to(plus(day, d)); $('week').querySelector(`[data-on="${day}"]`)?.focus({preventScroll: true}); }
+      if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); to(b.dataset.on); }
+      if (e.target.id === 'newday' && e.key === 'Enter') { let t = e.target.value.trim(), at = null; const m = t.match(/\b(?:at )?(\d{1,2})(?:[:.](\d\d))?\s?(am|pm)\b/i); if (m && +m[1] < 13) { at = +m[1] % 12 + (/pm/i.test(m[3]) ? 12 : 0) + (+m[2] || 0) / 60; t = t.replace(m[0], '').replace(/\s{2,}/g, ' ').trim(); } if (!t) return; Plan.me.d.push({t: t[0].toUpperCase() + t.slice(1), on: day, ...(at != null ? {at} : {})}); Plan.save(); redo(); const el = [...$('aday').querySelectorAll('.own')].at(-1); anim(el, {opacity: 0, transform: 'translateY(18px) scale(.95)'}, BOUNCY); $('newday').focus({preventScroll: true}); }
+    },
+    click(e) {
+      const q = s => e.target.closest(s), ln = q('.ln'), sec = q('[data-sec]'), go = q('[data-go]'), rm = q('[data-own]');
+      if (q('#jump')) return e.target.showPicker?.(); if (q('#pw') || q('#nw')) return to(plus(day, q('#pw') ? -7 : 7), 'week'); if (q('#ics')) return send();
+      if (rm) { Plan.me.d.splice(+rm.dataset.own, 1); Plan.save(); return redo(); }
+      if (go) { to(go.dataset.go, 'week'); return scrollTo({top: 0, behavior: calm() ? 'auto' : 'smooth'}); }
+      const take = q('[data-take]'), pick = q('[data-slot]'); if (pick) return Semester.name(+pick.dataset.slot);
+      if (take) { const s = Plan.sem(Plan.now()), r = s.rows[+take.dataset.row]; r.c = take.dataset.take; r.u = Plan.units(r.c); Plan.put(s); return redo(); }
+      /* the sections nobody chose stay where they are once one is changed */
+      if (sec) { const x = evs[open], k = x.k; for (const c of list) for (const q in c.pick) if (c.sec.filter(s => s[0][0] === q).length > 1) (Plan.me.t[c.code] ??= {})[q] ??= c.pick[q][0]; (Plan.me.t[x.c.code] ??= {})[k] = sec.dataset.sec; Plan.save(); open = null; const was = day; gather(); const h = hours(list.find(c => c.code === x.c.code).pick[k][1]); if (!h.some(y => y[0] === wd(was))) day = plus(monday(was), h[0][0]); week(); agenda(); exams(); return; }
+      if (ln) { const i = +ln.dataset.ev; open = open === i ? null : i; agenda(); const s = $('aday').querySelector('.secs'); if (!s) return; [...s.children].forEach((x, j) => anim(x, {opacity: 0, transform: 'translateY(-12px)'}, SNAPPY, j * 22)); const low = s.getBoundingClientRect().bottom - innerHeight + 130; if (low > 0) scrollBy({top: low, behavior: calm() ? 'auto' : 'smooth'}); }
+    },
+    change(e) { if (e.target.id === 'jump' && e.target.value) to(e.target.value, 'week'); }
+  };
+  addEventListener('resize', () => $('week') && mark(true));
+
+  return {
+    title: 'Calendar', ics,
+    /* for choosing an elective: what it would run into. Its papers first, then hours that no choice of sections avoids */
+    guard() {
+      gather(); if (!T || T.stale) return () => null; const base = arrange(list.map(c => ({...c}))), busy = c => { const m = new Map(); for (const o of list) for (const k in o.pick) hours(o.pick[k][1]).forEach(x => m.set(x.join(), o.name)); for (const k of new Set(c.sec.map(s => s[0][0]))) { const h = c.sec.filter(s => s[0][0] === k).map(s => hours(s[1]).map(x => m.get(x.join())).find(Boolean)); if (h.every(Boolean)) return h[0]; } return null; };
+      return code => {
+        const t = T.c[code]; if (!t || list.some(c => c.code === code)) return null; const it = {code, name: '', mid: exam(t[0]), comp: exam(t[1]), sec: t[2]};
+        for (const c of list) for (const k of ['mid', 'comp']) if (it[k] && c[k] && c[k].on === it[k].on && c[k].at[0] === it[k].at[0]) return `Exam at the same time as ${c.name}`;
+        if (base) return busy(it) ? `Same hours as ${busy(it)}` : null; const r = arrange([...list.map(c => ({...c})), it]); return r == null ? null : `Same hours as ${busy(it) || r || 'your classes'}`;
+      };
+    },
+    show(body) {
+      const root = document.createElement('div'); root.id = 'cal'; body.append(root); for (const k in events_) root.addEventListener(k, events_[k]);
+      const draw = () => { if (!root.isConnected) return; if (Plan.me.y) return main(root); root.remove(); Semester.ask(body); };
+      if (Plan.ready && Plan.table) return draw(); Promise.all([Plan.load(), Plan.loadTable()]).then(() => { draw(); if (root.isConnected) Calendar.enter(0); });
+    },
+    enter(dx) { if (!$('week')) return $('who') && Semester.enter(dx); [$('cal').querySelector('.wk'), $('week'), ...$('aday').children, $('exams'), $('dates')].slice(0, 12).forEach((e, i) => anim(e, {opacity: 0, transform: `translate(${dx}px,${dx ? 0 : 50}px)`}, BOUNCY, i * 38)); if (!calm()) $('week').querySelectorAll('i').forEach((x, i) => anim(x, {opacity: 0, transform: 'scaleY(0)'}, BOUNCY, 140 + i * 16)); }
+  };
+})();

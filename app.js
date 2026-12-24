@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 const G = ['A', 'A-', 'B', 'B-', 'C', 'C-', 'D', 'E'], COL = G.map((_, i) => `var(--g${i})`);
 const TERMS = {1: 'Sem 1', 2: 'Sem 2', 3: 'Summer'};
-const NAMES = {BIO: 'Biology', BIOT: 'Biotechnology', BITS: 'Institute-wide', CE: 'Civil', CHE: 'Chemical', CHEM: 'Chemistry', CS: 'Computer Science', DE: 'Design Engineering', ECE: 'Electronics & Comm', ECON: 'Economics', EE: 'Environmental', EEE: 'Electrical', FIN: 'Finance', GS: 'General Studies', HSS: 'Humanities', INSTR: 'Instrumentation', IS: 'Information Systems', MAC: 'Math & Computing', MATH: 'Mathematics', ME: 'Mechanical', MEL: 'Microelectronics', MF: 'Manufacturing', MGTS: 'Management', MPBA: 'Business Analytics', MPH: 'Public Health', MSE: 'Manufacturing Systems', MST: 'Materials', MUSIC: 'Music', PHA: 'Pharmacy', PHY: 'Physics', SAN: 'Sanitation', SS: 'Software Systems'};
+const NAMES = {BIO: 'Biology', BIOT: 'Biotechnology', BITS: 'Institute-wide', CE: 'Civil', CHE: 'Chemical', CHEM: 'Chemistry', CS: 'Computer Science', DE: 'Design Engineering', ECE: 'Electronics & Comm', ECON: 'Economics', EE: 'Environmental', ENVS: 'Sustainability', EEE: 'Electrical', FIN: 'Finance', GS: 'General Studies', HSS: 'Humanities', INSTR: 'Instrumentation', IS: 'Information Systems', MAC: 'Math & Computing', MATH: 'Mathematics', ME: 'Mechanical', MEL: 'Microelectronics', MF: 'Manufacturing', MGTS: 'Management', MPBA: 'Business Analytics', MPH: 'Public Health', MSE: 'Manufacturing Systems', MST: 'Materials', MUSIC: 'Music', PHA: 'Pharmacy', PHY: 'Physics', SAN: 'Sanitation', SNS: 'Semiconductor & Nano', SS: 'Software Systems'};
 const FULL = {ECE: 'Electronics & Communication', EEE: 'Electrical & Electronics', INSTR: 'Electronics & Instrumentation', MAC: 'Mathematics & Computing', EE: 'Environmental Engineering'};
 const full = d => FULL[d] || NAMES[d] || d;
 const BRANCHES = ['BIO', 'BIOT', 'CE', 'CHE', 'CHEM', 'CS', 'ECE', 'ECON', 'EEE', 'GS', 'INSTR', 'MAC', 'MATH', 'ME', 'MF', 'PHA', 'PHY'];
@@ -27,9 +27,9 @@ const EL = Object.fromEntries(Object.entries({
  "MATH": "BITS F314 F316 F343 F463 F232;CS F211 F364;MAC F211 F244 F313 F411;MATH F231 F314 F315 F316 F317 F353 F354 F378 F420 F421 F422 F423 F242 F425 F426 F427 F428 F429 F431 F432 F441 F444 F445 F456 F471 F481 F492",
  "PHY": "BIO F215;BITS F316 F317 F386 F416 F417 F466;EEE F426;MATH F424 F456;PHY F315 F316 F317 F318 F346 F378 F379 F412 F413 F414 F415 F416 F417 F418 F419 F420 F421 F422 F423 F424 F425 F426 F427 F428 F431 F432 F433 F434 F435 F438 G512"
 }).map(([k, v]) => [k, new Set(v.split(';').flatMap(g => { const [d, ...n] = g.split(' '); return n.map(x => d + ' ' + x); }))]));
-const ID = {A1: 'CHE', A2: 'CE', A3: 'EEE', A4: 'ME', A5: 'PHA', A7: 'CS', A8: 'INSTR', AA: 'ECE', AB: 'MF', AD: 'MAC', B1: 'BIO', B2: 'CHEM', B3: 'ECON', B4: 'MATH', B5: 'PHY', D2: 'GS'};
+const ID = {A1: 'CHE', A2: 'CE', A3: 'EEE', A4: 'ME', A5: 'PHA', A7: 'CS', A8: 'INSTR', AA: 'ECE', AB: 'MF', AD: 'MAC', B1: 'BIO', B2: 'CHEM', B3: 'ECON', B4: 'MATH', B5: 'PHY', B7: 'SNS', AJ: 'ENVS', C2: 'GS', D2: 'GS'};
 /* 2024B1A4... -> Biology + Mechanical; only the branches are kept, never the ID */
-const decode = s => (s.toUpperCase().replace(/[^A-Z0-9]/g, '').match(/^(?:F?\d{4})?([A-D][0-9A-D])([A-D][0-9A-D])?/) || []).slice(1).map(x => ID[x]).filter(Boolean);
+const decode = s => (s.toUpperCase().replace(/[^A-Z0-9]/g, '').match(/^(?:F?\d{4})?([A-D][0-9A-Z])([A-D][0-9A-Z])?/) || []).slice(1).map(x => ID[x]).filter(Boolean);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const fmt = n => n == null ? '–' : String(Math.round(n * 10) / 10);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -141,7 +141,7 @@ function panes() {
   if (tab === 'mine') return editing || !picks.length ? [{title: 'Branches', picker: true}]
     : [...picks.map(branch), ...(saved.size ? [{title: 'Saved', list: c => saved.has(c.code)}] : [])];
   if (tab === 'hum') return [{title: 'Humanities', d: 'HSS', list: c => HUEL.has(c.code) || c.dept === 'HSS' || c.dept === 'GS', group: c => HUEL.has(c.code) ? '' : 'Not on the official elective list'}];
-  if (tab === 'my') return [Semester];
+  if (tab === 'my') return [Semester, Calendar];
   if (tab === 'find') return [{title: 'Search', find: true, list: () => true}];
   if (dept === 'ALL') return [{title: 'All courses', list: () => true}];
   if (dept === 'RAM') return [{title: 'Ramesh', worst: true, list: () => true}];
@@ -218,7 +218,7 @@ function render() {
   b.innerHTML = ''; queue = [];
   if (p.show) p.show(b);
   else if (p.picker) {
-    b.innerHTML = `<label id="idbox" class="glass"><input id="bid" placeholder="ID, like 2024B1A4" maxlength="14" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="BITS ID"></label><div class="list pick">${BRANCHES.filter(d => depts.includes(d)).sort(byName).map(d => item(d, picks.includes(d))).join('')}</div><button id="snd" role="switch" aria-checked="${Sound.on}">Opening sound<i></i></button><button id="done"${picks.length ? '' : ' hidden'}>${showing()}</button>`;
+    b.innerHTML = `<label class="idbox glass"><input id="bid" placeholder="ID, like 2024B1A4" maxlength="14" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="BITS ID"></label><div class="list pick">${BRANCHES.filter(d => depts.includes(d)).sort(byName).map(d => item(d, picks.includes(d))).join('')}</div><button id="snd" role="switch" aria-checked="${Sound.on}">Opening sound<i></i></button><button id="done"${picks.length ? '' : ' hidden'}>${showing()}</button>`;
   } else if (p.index) {
     const main = BRANCHES.filter(d => depts.includes(d)).sort(byName), rest = depts.filter(d => !main.includes(d)).sort(byName);
     b.innerHTML = `<div class="list">${[['Y1', 'First year'], ['ALL', 'All courses'], ['RAM', 'Ramesh']].map(([d, n]) => `<button class="item" data-d="${d}"><b>${n}</b></button>`).join('')}${main.map(d => item(d)).join('')}</div><div class="list more" style="padding-top:18px">${rest.map(d => item(d)).join('')}</div>`;
@@ -348,12 +348,12 @@ function choose(next) {
   const b = $('done'), hid = b.hidden; b.hidden = !picks.length; b.innerHTML = showing(); $('skip').hidden = !!picks.length; if (hid && !b.hidden) anim(b, {opacity: 0, transform: 'translateY(60px) scale(.8)'}, BOUNCY);
   if (picks.length) Light.phase(depts.indexOf(picks.at(-1)) / depts.length);
 }
-$('body').addEventListener('input', e => { if (e.target.id !== 'bid') return; const d = [...new Set(decode(e.target.value))]; if (d.length && d.join() !== picks.join()) { choose(d); const r = e.target.getBoundingClientRect(); Light.drop(r.left + 90, r.bottom + 60); } if (d.length && /^\d{4}\w{4}\d{4}[A-Z]$/i.test(e.target.value.trim())) e.target.blur(); });
+$('body').addEventListener('input', e => { if (e.target.id !== 'bid') return; const d = [...new Set(decode(e.target.value))].filter(x => depts.includes(x)); if (d.length && d.join() !== picks.join()) { choose(d); const r = e.target.getBoundingClientRect(); Light.drop(r.left + 90, r.bottom + 60); } const who = Plan.read(e.target.value); if (who) Plan.join(who.y, who.b); if (d.length && /^\d{4}\w{4}\d{4}[A-Z]$/i.test(e.target.value.trim())) e.target.blur(); });
 $('body').addEventListener('keydown', e => { if (e.target.id === 'bid' && e.key === 'Enter' && picks.length) { e.target.blur(); go({editing: false, pane: 0}, 1); } });
 $('skip').addEventListener('click', () => { store.set('prism-skip', true); toTab('all'); });
 /* swipe sideways between your branches */
 let sw = null; const pull = Spring(0, 380, 30, x => $('body').style.translate = x ? x + 'px 0' : '');
-$('body').addEventListener('touchstart', e => { sw = e.target.closest('.dial') ? null : {x: e.touches[0].clientX, y: e.touches[0].clientY, on: null, dx: 0}; }, {passive: true});
+$('body').addEventListener('touchstart', e => { sw = e.target.closest('.hold') ? null : {x: e.touches[0].clientX, y: e.touches[0].clientY, on: null, dx: 0}; }, {passive: true});
 $('body').addEventListener('touchmove', e => {
   if (!sw) return; const dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
   if (sw.on === null && Math.hypot(dx, dy) > 10) sw.on = Math.abs(dx) > Math.abs(dy) * 1.4;
@@ -500,6 +500,6 @@ async function start(kept) {
   else await Intro.play(at => [$('head'), $('tools'), ...[...$('body').children].slice(0, 4)].filter(x => !x.hidden).map((x, i) => anim(x, {opacity: 0, transform: 'translateY(46px)'}, BOUNCY, at + i * 65)).concat(anim($('nav'), {opacity: 0, transform: 'translateY(130px)'}, BOUNCY, at + 160)));
   const h = location.hash.match(/^#c-(.+)$/), code = kept.open || (h && courses.find(c => c.code.replace(/\s+/g, '-') === h[1])?.code);
   if (code) openCourse(code);
-  setTimeout(() => { Glyph.warm(); setTimeout(() => Figure.warm(), 1500); }, 1200);
+  setTimeout(() => { Glyph.warm(); setTimeout(() => { Figure.warm(); Plan.load(); }, 1500); }, 1200);
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);

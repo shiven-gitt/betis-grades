@@ -35,7 +35,7 @@ const fmt = n => n == null ? '–' : String(Math.round(n * 10) / 10);
 const flat = s => s.toLowerCase().replace(/[\s\-_]/g, '');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const store = {get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }};
-const KEEP = new Set('DNA RNA II III IV VLSI FPGA MEMS AI IPR CAD ODE IC IT RF'.split(' ')), SMALL = new Set('and of for in to with the on from its by'.split(' '));
+const KEEP = new Set('DNA RNA II III IV VLSI FPGA MEMS AI IPR CAD ODE IC IT RF FEM EM'.split(' ')), SMALL = new Set('and of for in to with the on from its by'.split(' '));
 const title = s => { let first = true; return s.replace(/[A-Za-z']+/g, w => { const f = first; first = false; const l = w.toLowerCase(); return KEEP.has(w) ? w : !f && SMALL.has(l) ? l : l[0].toUpperCase() + l.slice(1); }); };
 
 let courses = [], byCode = {}, depts = [];
@@ -45,11 +45,12 @@ let shut = new Set(store.get('prism-shut', ['Higher degree']));
 let terms = [];
 let tab = 'mine', pane = 0, dept = null, editing = false, sem = '', queue = [], cur = null, semIndex = 0, mark = 0, dom = [0, 1];
 
-/* data.json: [code, name, [[year, term, average, [[cutoff, highest] | null, x8]], ...newest first], credits] */
+/* data.json: [code, name, [[year, term, average, [[cutoff, highest] | null, x8]], ...newest first], credits, prerequisites]
+   prerequisites: "BIO F211 / PHA F242 & ~BIO F243"  / or, & and, ~ the same semester is fine, CODE=Name for a course that has no grades here */
 function load(rows) {
-  courses = rows.map(([code, name, sems, credits]) => {
+  courses = rows.map(([code, name, sems, credits, needs]) => {
     const [d, ...rest] = code.split(' '), m = rest.join('').match(/([A-Z])(\d)/) || [];
-    return {code: m.input ? d + ' ' + m.input.replace(/^[A-Z]+(?=[A-Z]\d)/, '') : code, name: title(name), credits, dept: d, letter: m[1], level: +m[2], key: flat(code + name + (NAMES[d] || '')), sems: sems.map(([year, term, avg, grades]) => ({year, term, avg, grades}))};
+    return {code: m.input ? d + ' ' + m.input.replace(/^[A-Z]+(?=[A-Z]\d)/, '') : code, name: title(name), credits, needs, dept: d, letter: m[1], level: +m[2], key: flat(code + name + (NAMES[d] || '')), sems: sems.map(([year, term, avg, grades]) => ({year, term, avg, grades}))};
   });
   courses.forEach(c => byCode[c.code] = c);
   depts = [...new Set(courses.map(c => c.dept))].sort();
@@ -144,6 +145,23 @@ function items(p) {
 }
 const val = (b, s, c = '') => `<span class="v n"><b${c && ` style="color:${c}"`}>${b}</b><small>${s}</small></span>`;
 const cred = c => c.credits ? `<i class="cr">${c.credits} credit${c.credits > 1 ? 's' : ''}</i>` : '';
+const list = (a, word, comma = '') => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + comma + ' ' + word + ' ' + a.at(-1);
+/* "Needs Genetics and Cell Biology"; the same course from several departments is named once */
+function needLine(c) {
+  if (!c.needs) return 'No prerequisites listed';
+  const before = [], along = [];
+  for (const g of c.needs.split(' & ')) {
+    const same = new Map();
+    for (const k of g.split(' / ')) { const [code, given] = k.replace('~', '').split('='), name = byCode[code]?.name || given, key = name.toLowerCase().slice(0, 20); same.has(key) ? same.get(key).push({code, name}) : same.set(key, [{code, name}]); }
+    const words = [...same.values()].map(o => {
+      const depts = o.map(x => x.code.split(' ')[0]), rank = x => byCode[x.code] ? (picks.includes(x.code.split(' ')[0]) ? 0 : x.code.startsWith(c.dept + ' ') ? 1 : 2) : 3, best = [...o].sort((x, y) => rank(x) - rank(y))[0];
+      return (byCode[best.code] ? `<a href="#c-${best.code.replace(/\s+/g, '-')}" data-c="${best.code}">${esc(best.name)}</a>` : esc(best.name)) + (o.length > 1 ? ' from ' + list(depts, 'or') : '');
+    });
+    (g[0] === '~' ? along : before).push(list(words, 'or'));
+  }
+  const all = a => list(a, 'and', a.some(x => / or /.test(x)) ? ',' : '');
+  return 'Needs ' + (before.length ? all(before) + (along.length ? ' first, and ' : '') : '') + (along.length ? all(along) + ' before or in the same semester' : '');
+}
 function row({c, s, gap, at}) {
   const d = domain(s), bars = segments(s, d).reverse().filter(x => x.width > 0), how = dept === 'RAM' && tab === 'all' ? 'avg' : sorts[tab];
   const v = how === 'easy' ? '<span></span>' + val(gap == null ? '–' : (gap > 0 ? '+' : '') + fmt(gap), 'to A') : how === 'avg' ? '<span></span>' + val(at < 0 ? '–' : G[at], 'at avg', COL[at]) : val(s.avg == null ? '–' : Math.round(s.avg), 'avg') + val(fmt(s.grades[0]?.[0]), 'A');
@@ -371,20 +389,23 @@ const dlg = $('dlg'), sheet = $('sheet'), app = $('app');
 const depth = Spring(0, 300, 32, p => { Bar.kick(90); if (p < .001) { app.style.transform = app.style.transformOrigin = $('nav').style.translate = ''; return; } app.style.transformOrigin = `50% ${scrollY + innerHeight * .4}px`; app.style.transform = `scale(${1 - p * .08})`; $('nav').style.translate = `0 ${p * 170}%`; });
 const cardFrame = el => { const t = app.style.transform; app.style.transform = ''; const c = el.getBoundingClientRect(); app.style.transform = t; const r = sheet.getBoundingClientRect(); return c.bottom < 0 || c.top > innerHeight ? null : {transform: `translateY(${c.top - r.top}px)`, clipPath: `inset(0px ${Math.max(0, r.right - c.right)}px ${Math.max(0, r.height - c.height)}px ${Math.max(0, c.left - r.left)}px round 26px)`}; };
 const wide = () => ({transform: 'translateY(0px)', clipPath: `inset(0px 0px 0px 0px round ${innerWidth < 760 ? '36px 36px 0px 0px' : '36px'})`});
-let closing = false, source = null;
-function openCourse(code, el) {
-  cur = byCode[code]; if (!cur) return; closing = false;
+let closing = false, source = null, trail = [];
+/* way: 1 when following a prerequisite inside the open sheet, -1 when going back */
+function openCourse(code, el, way = 0) {
+  if (!byCode[code]) return; const inside = way && dlg.open && !closing; if (inside && way > 0) trail.push(cur.code); if (!inside) trail = [];
+  cur = byCode[code]; closing = false; $('need').innerHTML = needLine(cur); $('prev').hidden = !trail.length; $('prev').lastElementChild.textContent = byCode[trail.at(-1)]?.name || '';
   $('dn').textContent = cur.name; $('star').setAttribute('aria-pressed', saved.has(code));
   $('seg').innerHTML = '<em></em>' + cur.sems.map(s => `<button role="tab">${esc(s.year.replace(/-20/, '-'))} ${TERMS[s.term] || s.term}</button>`).join('');
   $('seg').hidden = false; dlg.classList.remove('closing'); sheet.getAnimations().forEach(a => a.cancel()); sheet.style.transform = '';
   if (!dlg.open) dlg.showModal(); sheet.scrollTop = 0; document.activeElement?.blur();
-  showSem(Math.max(0, sem ? cur.sems.findIndex(s => s.year + '|' + s.term === sem) : 0), true);
+  showSem(Math.max(0, sem ? cur.sems.findIndex(s => s.year + '|' + s.term === sem) : 0), !inside);
   Light.run(false); Glyph.show(!$('play').hidden); depth.go(1);
   try { history.replaceState(null, '', '#c-' + code.replace(/\s+/g, '-')); } catch {}
   if (calm()) return;
+  if (inside) { [$('top').firstElementChild, $('need'), $('seg'), $('read')].forEach((x, i) => anim(x, {opacity: 0, transform: `translateX(${way * 56}px)`}, SNAPPY, i * 35)); [...$('tb').children].forEach((r, i) => anim(r, {opacity: 0, transform: `translateX(${way * 34}px)`}, SNAPPY, 90 + i * 24)); return; }
   const from = el && cardFrame(el); source = el || null; if (source) source.style.visibility = 'hidden';
   sheet.animate(from ? [from, wide()] : [{transform: 'translateY(100%)'}, {transform: 'none'}], {duration: SMOOTH.duration, easing: SMOOTH.easing});
-  [$('top'), $('seg'), $('read')].forEach((x, i) => anim(x, {opacity: 0, transform: 'translateY(24px)'}, BOUNCY, 80 + i * 50));
+  [$('top'), $('need'), $('seg'), $('read')].forEach((x, i) => anim(x, {opacity: 0, transform: 'translateY(24px)'}, BOUNCY, 80 + i * 45));
   anim($('glyph'), {opacity: 0, transform: 'scale(.55)'}, BOUNCY, 110); cascade(150);
 }
 function cascade(at) {
@@ -406,6 +427,8 @@ function closeSheet(y = 0) {
   setTimeout(finish, 450);
 }
 $('close').addEventListener('click', () => closeSheet());
+$('need').addEventListener('click', e => { const a = e.target.closest('a'); if (!a || e.metaKey || e.ctrlKey) return; e.preventDefault(); openCourse(a.dataset.c, null, 1); });
+$('prev').addEventListener('click', () => { const c = trail.pop(); if (c) openCourse(c, null, -1); });
 dlg.addEventListener('cancel', e => { e.preventDefault(); closeSheet(); }); dlg.addEventListener('click', e => e.target === dlg && closeSheet());
 $('seg').addEventListener('click', e => { const i = [...$('seg').querySelectorAll('button')].indexOf(e.target); if (i < 0 || i === semIndex) return; showSem(i); Glyph.show(!$('play').hidden); if (!calm()) [...$('tb').children].forEach((r, j) => anim(r, {opacity: 0, transform: 'translateX(34px)'}, SNAPPY, j * 30)); });
 $('star').addEventListener('click', () => { const c = cur.code, on = !saved.has(c); on ? saved.add(c) : saved.delete(c); $('star').setAttribute('aria-pressed', on); store.set('prism-saved', [...saved]); anim($('star'), {transform: 'scale(1.5) rotate(72deg)'}, BOUNCY); const y = scrollY; render(); scrollTo(0, y); source = null; });

@@ -88,10 +88,32 @@ void main(){
       if (gl.isContextLost()) throw Error('lost'); g.drawImage(cv, 0, 0);
     } finally { gl.getExtension('WEBGL_lose_context')?.loseContext(); }
   }
-  /* without WebGL2: the same picture in plain gradients */
+  /* without WebGL2: the same light worked out small and enlarged, and panes of colour on it that bend nothing */
+  function light(w, h, L) {
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'), I = g.createImageData(w, h), D = I.data, {sin, min, max} = Math, ph = L.ph ?? .02, K = L.c.map(c => hex(c)), k = .5 * max(h, w * .72);
+    const rise = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, fold = (x, y) => { const a = sin(x * 2.3 + y * 1.25 + 1.5 * sin(y * 1.25 + ph)); return .6 * a + .4 * sin(x * 1.6 - y * 2.9 + 1.7 * a + ph * 2) + .1 * sin(x * 7 - y * 3.1 + 3 * a); };
+    for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o += 4) {
+      const x = (i + .5 - w / 2) / k, y = (j + .5 - h / 2) / k, t = Math.random() * 1.6 - .8; let of = () => 0;
+      if (L.kind === 3) {
+        const f = fold(x, y), a = rise(-1, .05, f), b = rise(-.1, .75, f) * .92, c = rise(.45, 1.05, f) * .8, l = -.55 * (fold(x + .02, y) - f) / .02 - .83 * (fold(x, y + .02) - f) / .02, m = 1 + .2 * min(1.6, max(-1.6, l)), n = .09 * min(1, max(0, l * .42)) ** 2, v = .72 + .28 * rise(-1.1, .5, y);
+        of = z => { let q = K[0][z] + (K[1][z] - K[0][z]) * a; q += (K[2][z] - q) * b; q += (K[3][z] - q) * c; return (q * m + K[3][z] * n) * v; };
+      } else if (L.kind !== 1) {
+        const u = x * .62 + y * .4 + .2 * sin(y * 1.7 + ph * 6) + .11 * sin(x * 3.1), f = max(0, .5 + .5 * sin(u * 8 + 1.4 * sin(y * 2.1))) ** 1.7, n = (.16 + .84 * f + .18 * f * sin(u * 37)) * Math.exp(-((y * .62 + .12) ** 2) * .9), q = ((u * .36 + ph) % 1 + 1) % 1 * 8, a = PAL[q | 0], b = PAL[((q | 0) + 1) % 8], e = rise(0, 1, q % 1);
+        of = z => { const v = a[z] + (b[z] - a[z]) * e; return L.kind ? 1 + (v - 1) * n * .4 : (v * v * 1.15 + v * .22) * n; };
+      }
+      D[o] = of(0) * 255 + t; D[o + 1] = of(1) * 255 + t; D[o + 2] = of(2) * 255 + t; D[o + 3] = 255;
+    }
+    g.putImageData(I, 0, 0); return cv;
+  }
   function plain(g, W, H, s, L, r, boxes) {
-    const k = g.createLinearGradient(0, 0, W * .6, H), c = L.kind === 3 ? L.c.slice(0, 3) : L.dark ? ['#000000', '#0b0b14', '#000000'] : ['#ffffff', '#f2f4fc', '#ffffff']; c.forEach((x, i) => k.addColorStop(i / 2, x)); g.fillStyle = k; g.fillRect(0, 0, W, H);
-    for (const x of boxes) { const c = L.tint(x.t.c.tint), k = g.createLinearGradient(x.x, x.y, x.x + x.w * .3, x.y + x.h), up = c.map(v => Math.min(1, v * 1.12)); k.addColorStop(0, css(up, L.clear ? .34 : 1)); k.addColorStop(1, css(c, L.clear ? .22 : 1)); g.fillStyle = k; g.beginPath(); g.roundRect ? g.roundRect(x.x, x.y, x.w, x.h, r) : g.rect(x.x, x.y, x.w, x.h); g.fill(); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = s * .8; g.stroke(); }
+    const z = Math.min(1, 440 / Math.max(W, H)), pane = (x, i) => { g.beginPath(); const a = [x.x + i, x.y + i, x.w - 2 * i, x.h - 2 * i]; g.roundRect ? g.roundRect(...a, r - i) : g.rect(...a); };
+    g.imageSmoothingQuality = 'high'; g.drawImage(light(Math.round(W * z), Math.round(H * z), L), 0, 0, W, H);
+    for (const x of boxes) {
+      const c = L.tint(x.t.c.tint), k = g.createLinearGradient(x.x, x.y, x.x + x.w * .3, x.y + x.h), e = g.createLinearGradient(x.x, x.y, x.x + x.w, x.y + x.h), white = (at, a) => e.addColorStop(at, `rgba(255,255,255,${a})`);
+      if (L.clear) { pane(x, 0); g.fillStyle = 'rgba(8,5,22,.36)'; g.fill(); } else { g.shadowColor = css(c, .55); g.shadowBlur = 15 * s; g.shadowOffsetY = 5 * s; }
+      k.addColorStop(0, css(c.map(v => Math.min(1, v * 1.08)), L.clear ? .27 : .97)); k.addColorStop(1, css(c.map(v => v * (L.dark ? .9 : .985)), L.clear ? .14 : .92)); pane(x, 0); g.fillStyle = k; g.fill(); g.shadowColor = 'transparent';
+      white(0, L.dark ? .85 : 1); white(.35, .24); white(.75, .16); white(1, .5); pane(x, .5 * s); g.strokeStyle = e; g.lineWidth = s; g.stroke();
+    }
   }
 
   /* ---- where things go. A wallpaper leaves the clock and the buttons of the lock screen alone ---- */

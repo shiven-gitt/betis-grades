@@ -149,7 +149,7 @@ float D(vec2 q){float d=w.x*one(id.x,q);if(w.y>.002)d+=w.y*one(id.y,q);if(w.z>.0
 `, `vec2(${CW / 2}.,${CH / 2}.)`, '.34', `  vec3 F=field(p);
   float edge=exp(-dot(p,p)*.42);
   vec3 c=dk>.5?mix(bg,F*.86,edge):mix(bg,F,edge*.85);
-  float sh=D(q-vec2(-5,-15));
+  float sh=D(q-vec2(4,15));
   c*=1.-(dk>.5?.55:.24)*(1.-smoothstep(-12.,26.,sh));
   c+=F*.55*(1.-smoothstep(-19.,-4.,sh));
 `, `  c+=${GRAIN};
@@ -200,7 +200,7 @@ float D(vec2 q){float d=70.;for(int i=0;i<4;i++){vec2 a=vec2(q.x-cx[i]+${CW / 2}
 `, `vec2(0,${CH / 2}.)`, '.15', `  vec3 F=field(p);vec2 h=p*vec2(.46,1.);
   float edge=exp(-dot(h,h)*1.7)*(1.-smoothstep(.5,1.,abs(p.y)))*(1.-smoothstep(.6,1.,abs(px.x)/(r.x*.5)));
   vec4 c=dk>.5?vec4(F*.86,1)*edge:vec4(F,1)*edge*.85;
-  float sh=D(q-vec2(-5,-15)),dim=1.-(dk>.5?.55:.24)*(1.-smoothstep(-12.,26.,sh));
+  float sh=D(q-vec2(4,15)),dim=1.-(dk>.5?.55:.24)*(1.-smoothstep(-12.,26.,sh));
   c=vec4(c.rgb*dim,1.-(1.-c.a)*dim);c.rgb+=F*.55*(1.-smoothstep(-19.,-4.,sh));
 `, `  c.rgb+=${GRAIN}*c.a;o=c;`).replace('c=mix(c,k,', 'c=mix(c,vec4(k,1),'), true);
   function step() {

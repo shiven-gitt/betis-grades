@@ -209,34 +209,40 @@ void main(){
 
   /* ---- geometry, light and motion ---- */
   const pill = {l: 0, w: 90, up: 1, q: 1, on: 1, a: 1}, touch = {x: 0, y: 0, on: 0, v: 0, r: 24}, push = {v: 0, x: 0, to: 0}, light = {a: -2.15, to: -2.15, tx: 0, ty: 0}, sel = {v: 0, to: 0};
-  function measure(rect) {
-    const w = cv.offsetWidth, h = cv.offsetHeight; if (!w) return false;
-    const dpr = Math.min(devicePixelRatio || 1, 3) * quality, s = rect.width / w, t = tabs.getBoundingClientRect(), f = find.getBoundingClientRect();
-    if (w !== W || h !== H || P !== dpr) {
-      W = w; H = h; P = dpr; K = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(W * P); cv.height = Math.round(H * P); strip.width = Math.round(W * K); strip.height = Math.round(H * K);
-      gl.bindTexture(gl.TEXTURE_2D, layer); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, cv.width, cv.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, layer, 0); inkKey = '';
-    }
+  /* The labels are printed on this canvas, so at rest one of its pixels is one pixel of the screen, on the same grid: at 150 percent
+     scaling half a pixel of drift is enough to smear them. While the bar is shrinking or growing it keeps the size it has. */
+  let nom = null, F = 0, D = 0, lite = false, light_ = false, tries = 0, wide = 0;
+  function fit(s, soft) {
+    D = devicePixelRatio || 1; if (!nom) { cv.style.width = cv.style.height = ''; const c = getComputedStyle(cv); nom = {w: parseFloat(c.width), h: parseFloat(c.height)}; }
+    const f = Math.min(D, 4) * s, n = Math.round(nom.w * f), m = Math.round(nom.h * f); cv.style.width = n / f + 'px'; cv.style.height = m / f + 'px'; cv.style.translate = '0 0';
+    const r = cv.getBoundingClientRect(), off = v => ((Math.round(v * D) - v * D) / D / s).toFixed(4) + 'px'; cv.style.translate = off(r.left) + ' ' + off(r.top);
+    F = f; S0 = s; light_ = !!soft; W = n / f; H = m / f; P = soft ? Math.min(f, 2) : f; K = Math.min(D, 2); cv.width = Math.round(W * P); cv.height = Math.round(H * P); strip.width = Math.round(W * K); strip.height = Math.round(H * K);
+    gl.bindTexture(gl.TEXTURE_2D, layer); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, cv.width, cv.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, layer, 0);
+  }
+  let S0 = 0; const scaleOf = r => r.width / (parseFloat(cv.style.width) || cv.offsetWidth || 1), grid = v => Math.abs(v * D - Math.round(v * D)) < .04, sharp = (s, r) => !light_ && Math.abs(s - S0) < .0005 && grid(r.left) && grid(r.top);
+  function measure(rect, s) {
+    const t = tabs.getBoundingClientRect(), f = find.getBoundingClientRect();
     geo = {bx: (t.left - rect.left) / s, by: (t.top - rect.top) / s, bw: t.width / s, bh: t.height / s, fx: (f.left + f.width / 2 - rect.left) / s, fy: (f.top + f.height / 2 - rect.top) / s, fr: f.width / 2 / s};
-    return true;
   }
   /* icons and labels, as a mask */
   function print() {
-    const key = [W, H, P].join(); if (key === inkKey) return; inkKey = key; mask.width = cv.width; mask.height = cv.height; m2.clearRect(0, 0, mask.width, mask.height);
+    const key = [W, H, F].join(); if (key === inkKey) return; inkKey = key; mask.width = Math.round(W * F); mask.height = Math.round(H * F); m2.clearRect(0, 0, mask.width, mask.height);
     /* the buttons themselves are transparent, so only shapes and positions are read here, never colours */
     const keep = nav.style.scale, ops = []; nav.style.scale = '1';
     const box = cv.getBoundingClientRect(); for (const b of [...tabs.querySelectorAll('button'), find]) walk(b, box, ops, true, true);
     nav.style.scale = keep;
-    draw(m2, ops.filter(o => o.k !== 'r').map(o => ({...o, c: '#fff', fill: o.fill && '#fff', stroke: o.stroke && '#fff'})), P, 0, 0);
+    draw(m2, ops.filter(o => o.k !== 'r').map(o => ({...o, y: o.k === 't' ? Math.round(o.y * F) / F : o.y, c: '#fff', fill: o.fill && '#fff', stroke: o.stroke && '#fff'})), F, 0, 0);
     gl.bindTexture(gl.TEXTURE_2D, ink); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mask); gl.generateMipmap(gl.TEXTURE_2D);
   }
-  let raf = 0, until = 0, last = 0, cost = 0, quality = 1, slow = 0, pace = 17, shown = '', painted = '';
+  let raf = 0, until = 0, last = 0, cost = 0, slow = 0, pace = 17, shown = '', painted = '';
   const ease = (o, k, dt) => { const d = o.to - o.v; o.v = Math.abs(d) < .002 ? o.to : o.v + d * (1 - Math.exp(-k * dt)); return o.v !== o.to; };
   function frame(now) {
     raf = 0; if (!live || document.hidden) return;
     const gap = now - last, dt = Math.min(.05, gap / 1000); last = now;
-    const rect = cv.getBoundingClientRect(); if (rect.top > innerHeight + 40 || !measure(rect)) return;
-    const t0 = performance.now(), s = rect.width / W, calm = still();
+    if (!cv.offsetWidth) return; if (!W || D !== (devicePixelRatio || 1)) fit(+nav.style.scale || 1); else if (lite && !light_ && (now < until - 60 || touch.on)) fit(S0, true);
+    const rect = cv.getBoundingClientRect(); if (rect.top > innerHeight + 40) return;
+    const t0 = performance.now(), s = scaleOf(rect), calm = still(); measure(rect, s);
     /* the light swings as you scroll, tilt or reach for the bar, and settles when you stop */
     light.to = -2.15 + (calm ? 0 : .75 * Math.sin(scrollY / 260)); const lx = Math.cos(light.to) + light.tx, ly = Math.sin(light.to) + light.ty, aim = Math.atan2(ly, lx); let da = ((aim - light.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI; light.a += da * (calm ? 1 : 1 - Math.exp(-5 * dt));
     const more = [ease(sel, 14, dt), Math.abs(da) > .004, (touch.v += (touch.on - touch.v) * (1 - Math.exp(-(touch.on ? 16 : 5) * dt))) > .004 && touch.v < .996]; touch.r += ((touch.on ? 78 : 130) - touch.r) * (1 - Math.exp(-6 * dt)); pill.a += (pill.on - pill.a) * (1 - Math.exp(-16 * dt)); more.push(Math.abs(pill.on - pill.a) > .004);
@@ -253,9 +259,9 @@ void main(){
       if (Q === A) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, ink); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, page); gl.uniform1i(u('page'), 0); gl.uniform1i(u('ink'), 1); } else { gl.bindTexture(gl.TEXTURE_2D, layer); gl.uniform1i(u('layer'), 0); }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
-    /* on a slow phone, trade sharpness for smoothness */
-    cost += (performance.now() - t0 - cost) * .1; /* pace: the screen's own frame time, 8 ms at 120 Hz */ if (gap > 3) pace = Math.min(17, gap < pace ? pace + (gap - pace) * .2 : pace + .01); slow = gap > pace * 1.55 && gap < 90 && cost > pace * .3 ? slow + 1 : Math.max(0, slow - 1); if (slow > 24 && quality > .5) { quality -= .25; slow = 0; }
-    if (now < until || busy > now || touch.on || more.some(Boolean)) kick(0);
+    /* on a slow phone with a very fine screen, trade sharpness for smoothness, but only while something moves */
+    cost += (performance.now() - t0 - cost) * .1; /* pace: the screen's own frame time, 8 ms at 120 Hz */ if (gap > 3) pace = Math.min(17, gap < pace ? pace + (gap - pace) * .2 : pace + .01); slow = gap > pace * 1.55 && gap < 90 && cost > pace * .3 ? slow + 1 : Math.max(0, slow - 1); if (slow > 24 && D > 2) lite = true;
+    if (now < until || busy > now || touch.on || more.some(Boolean)) { tries = 0; kick(0); } else if (tries < 2 && !sharp(s, rect)) { tries++; fit(s); kick(0); }
   }
   function kick(ms = 0) { if (!live) return; until = Math.max(until, performance.now() + ms); if (!raf) { if (performance.now() - last > 200) last = performance.now() - 16; raf = requestAnimationFrame(frame); } }
 
@@ -267,7 +273,7 @@ void main(){
   if (gl) {
     cv.id = 'glassbar'; cv.setAttribute('aria-hidden', 'true'); nav.prepend(cv); boot();
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); live = false; nav.classList.remove('gl'); }); cv.addEventListener('webglcontextrestored', () => { shown = painted = ''; boot(); });
-    addEventListener('scroll', () => kick(200), {passive: true}); addEventListener('resize', () => { stale = true; inkKey = ''; epoch++; kick(500); });
+    addEventListener('scroll', () => kick(200), {passive: true}); addEventListener('resize', () => { stale = true; inkKey = ''; if (innerWidth !== wide) { wide = innerWidth; nom = null; W = 0; } epoch++; kick(500); });
     document.addEventListener('visibilitychange', () => kick(300)); document.fonts?.ready.then(() => { fonts.clear(); inkKey = ''; epoch++; kick(200); });
     new MutationObserver(ms => { for (const m of ms) { if (m.type === 'childList' || m.attributeName === 'hidden') stale = true; if (m.target !== host) { const b = m.target.closest?.(PIECES); if (b) cache.delete(b); } } busy = performance.now() + (ms.every(m => m.attributeName === 'style') ? 120 : 1500); kick(0); }).observe(host, {childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'aria-pressed', 'aria-expanded', 'style']});
     const theme = () => { epoch++; looks.clear(); stale = true; kick(900); }; new MutationObserver(theme).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme', 'class']}); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', theme);

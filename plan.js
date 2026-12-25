@@ -38,7 +38,7 @@ const Plan = (() => {
   /* the CGPA of any set of details, and how many courses have a grade */
   function peek(o) { mine(); const keep = me; me = {...structuredClone(blank), ...o}; try { const T = tally(); return {at: T.last?.at ?? null, n: T.list.reduce((n, s) => n + s.rows.filter(x => x.g != null).length, 0)}; } finally { me = keep; } }
   const load = () => busy ??= Promise.all(['plan', 'more'].map(f => fetch(f + '.json' + (window.REL ? REL[f] : '')).then(r => r.ok ? r.json() : Promise.reject()))).then(([p, m]) => {
-    rest = m.map(([code, name, credits]) => ({code, name, credits, find: lookup(code, name || code, NAMES[code.split(' ')[0]] || '')})); rest.forEach(c => other[c.code] = c); lib = p;
+    rest = m.map(([code, name, credits]) => ({code, name: campus(code) ? `${campus(code)[1]} Project (${campus(code)[0]})` : name, credits, find: lookup(code, name || code, NAMES[code.split(' ')[0]] || '')})); rest.forEach(c => other[c.code] = c); lib = p;
     for (const g of p.same) { const a = g.split('|'); a.forEach(c => twin[c] = a); } sets = {summer: new Set(unpack(p.summer).flatMap(twins)), off: new Set(p.off.flatMap(twins))}; for (const k in p.el) sets[k] = new Set(unpack(p.el[k])); carry();
   }).catch(() => { busy = null; });
 
@@ -53,6 +53,8 @@ const Plan = (() => {
   /* one course can run under several codes, like ECON F354 and FIN F311 */
   const twins = c => twin[c] || [c], canon = c => twins(c)[0], inside = (set, c) => twins(c).some(x => set.has(x));
   const elect = b => EL[b] || sets[b] || new Set(), PROJECT = /^(\w+) F(266|366|367|376|377|491)$/, STATION = /^BITS F(221|412|413|42\dT)$/;
+  /* these run every semester and are never in the timetable: projects, theses, Practice School II, TIC projects and reading courses */
+  const loose = c => PROJECT.test(c) || (STATION.test(c) && c !== 'BITS F221') || /^BITS F38[123]$/.test(c);
 
   /* ---- who ---- */
   const order = b => { const m = b.find(d => MSC.includes(d)), e = b.find(d => !MSC.includes(d)); return m && e && e !== 'GS' ? [m, e] : b.slice(0, 1); };
@@ -197,10 +199,13 @@ const Plan = (() => {
       const best = c => { const a = twins(c.code).filter(x => info(x) && (!can || can(x)) && (!first || first.has(x))); return a.find(x => lib.off.includes(x)) || a.find(x => me.b.includes(x.split(' ')[0])) || a[0]; };
       return pool().filter(c => (!first || first.has(c.code)) && !/ [GU]\d/.test(c.code) && best(c) === c.code).map(c => [c, wants(c)]).filter(x => x[1] < 9).sort((a, b) => a[1] - b[1] || byGrade(a[0], b[0])).map(x => x[0]);
     }
-    const hit = [...(seek(q) || []), ...(seek(q, rest) || [])].filter(x => !can || can(x[0].code)), near = hit.some(x => x[1] < 5);
-    return hit.filter(x => x[1] < 5 || !near).sort((a, b) => (ok ? !!ok(b[0]) - !!ok(a[0]) : 0) || a[1] - b[1] || lead(a[0]) - lead(b[0]) || a[0].code.localeCompare(b[0].code)).map(x => x[0]);
+    /* every branch has its own projects: asked for by name, the student's own are meant */
+    const mine_ = c => { const i = me.b.indexOf(c.code.split(' ')[0]); return i < 0 ? 9 : i; }, dept = c => c.code.split(' ')[0].toLowerCase(), said = words(q); let all = [...(seek(q) || []), ...(seek(q, rest) || [])].filter(x => !can || can(x[0].code));
+    if (said.some(x => /^[sld]op$/.test(x))) { const p = all.filter(x => PROJECT.test(x[0].code)), d = p.filter(x => said.includes(dept(x[0]))); if (p.length) all = d.length ? d : p; }
+    const own = all.some(x => PROJECT.test(x[0].code) && mine_(x[0]) < 9), hit = own ? all.filter(x => !PROJECT.test(x[0].code) || mine_(x[0]) < 9) : all, near = hit.some(x => x[1] < 5);
+    return hit.filter(x => x[1] < 5 || !near).sort((a, b) => (ok ? !!ok(b[0]) - !!ok(a[0]) : 0) || a[1] - b[1] || lead(a[0]) - lead(b[0]) || (own ? mine_(a[0]) - mine_(b[0]) : 0) || a[0].code.localeCompare(b[0].code)).map(x => x[0]);
   }
 
-  return {POINTS, PLAIN, NC, load, loadTable, get table() { return table; }, /* codes that run this semester, if the timetable is this semester's */ get running() { const [y, h] = term(); return table && table.year === y && table.sem === h ? table.c : null; }, save, take, peek, read, join, ids, now, here, long, term, today, isSummer, yearOf, summerOf, span, school, summer, sem, put, tally, settle, full, counts, letter, units, name, real, info, find, label, order, twins, canon, degree, suits, enrol, drop,
+  return {POINTS, PLAIN, NC, load, loadTable, get table() { return table; }, /* codes that run this semester, if the timetable is this semester's */ get running() { const [y, h] = term(); return table && table.year === y && table.sem === h ? table.c : null; }, save, take, peek, read, join, ids, now, here, long, term, today, isSummer, yearOf, summerOf, span, school, summer, sem, put, tally, settle, full, counts, letter, units, name, real, info, find, label, order, twins, canon, degree, suits, enrol, drop, loose,
     get minors() { return lib ? Object.keys(lib.minors) : []; }, get ran() { return sets.summer; }, once: c => !STATION.test(c) && !PROJECT.test(c) && !/thesis|seminar|project/i.test(info(c)?.name || ''), get me() { return mine(); }, get ready() { return !!lib; }};
 })();

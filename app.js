@@ -40,9 +40,11 @@ const words = s => s.toLowerCase().replace(/&/g, ' and ').replace(/[.'’]/g, ''
 const flat = s => words(s).join(''), MINOR = new Set('and of for in to with the on from its by'.split(' ')), NUMERAL = /^(i{1,3}|iv)$/;
 const main = w => w.some(x => !MINOR.has(x)) ? w.filter(x => !MINOR.has(x)) : w;
 /* what a search looks through; the initials are there because people type dsa, mos or drm */
+/* project courses go by other names on campus */
+const CAMPUS = {266: ['SOP', 'Study'], 366: ['LOP', 'Laboratory'], 367: ['LOP', 'Laboratory'], 376: ['DOP', 'Design'], 377: ['DOP', 'Design']}, campus = code => CAMPUS[/^\w+ F(\d{3})$/.exec(code)?.[1]];
 function lookup(code, name, dept) {
-  const n = words(name).filter(x => !NUMERAL.test(x)), first = a => a.map(x => x[0]).join('');
-  return {code: flat(code), all: flat(code + name + dept), words: words(name + ' ' + dept), first: [n, n.filter(x => x !== 'and'), main(n)].map(first)};
+  const n = words(name).filter(x => !NUMERAL.test(x)), first = a => a.map(x => x[0]).join(''), own = campus(code), aka = own ? ` ${own[0]} ${own[1]} Oriented Project` : '';
+  return {code: flat(code), all: flat(code + name + dept + aka), words: words(name + ' ' + dept + aka), first: [...[n, n.filter(x => x !== 'and'), main(n)].map(first), ...(own ? [flat(own[0])] : [])]};
 }
 /* "mgmt" is short for "management": same first letter, the others in order */
 const brief = (a, b) => { let i = 0; for (const ch of b) if (ch === a[i]) i++; return a[0] === b[0] && i === a.length; };

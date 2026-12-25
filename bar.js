@@ -14,6 +14,8 @@ const Bar = (() => {
   const HEAD = `#version 300 es
 precision highp float;out vec4 o;
 uniform vec2 S;uniform float P,K,dk,fk,up;uniform vec4 bar,cir,bub,tch;uniform vec2 L;uniform vec3 hue;
+/* squares and falling edges are written out: pow of a negative and a reversed smoothstep are undefined, and Apple's chips do mind */
+float sq(float x){return x*x;}
 float box(vec2 p,vec4 b){vec2 q=abs(p-b.xy)-b.zw+b.w;return length(max(q,0.))+min(max(q.x,q.y),0.)-b.w;}
 float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
 float body(vec2 p){return smin(box(p,bar),length(p-cir.xy)-cir.z,fk);}
@@ -23,7 +25,7 @@ vec3 bend(float d,float w,float T,float split){
   float a=atan(s*.9),n=sin(a);vec3 b=asin(n/(vec3(1.5)+vec3(-split,0,split)));
   return tan(a-b)*(T+pow(y,.25)*w*.9);
 }
-float hi(float d,vec2 n,float w){float a=dot(n,L);return smoothstep(w,w*.25,abs(d+w*.55))*(.16+1.05*pow(max(a,0.),3.)+.62*pow(max(-a,0.),4.));}
+float hi(float d,vec2 n,float w){float a=dot(n,L);return (1.-smoothstep(w*.25,w,abs(d+w*.55)))*(.16+1.05*pow(max(a,0.),3.)+.62*pow(max(-a,0.),4.));}
 `;
   /* pass 1: the page, the glass body over it, and the printed labels */
   const BODY = HEAD + `
@@ -46,7 +48,7 @@ void main(){
   if(d<1.5){
     vec2 e=vec2(.75,0),n=vec2(body(p+e)-body(p-e),body(p+e.yx)-body(p-e.yx));float gn=length(n);n/=max(gn,1e-4);d/=clamp(gn/1.5,.45,1.);
     float w=21.,ed=1.-clamp(-d/w,0.,1.),halo=min(1.,textureLod(ink,p/S,4.).a*1.7);
-    float r=mix(.6,3.2,smoothstep(1.,.35,ed))+5.*halo;
+    float r=mix(3.2,.6,smoothstep(.35,1.,ed))+5.*halo;
     vec3 g;
     if(ed>.002){vec3 b=bend(d,w,25.,.085);g=vec3(few(p-n*b.r,r).r,few(p-n*b.g,r).g,few(p-n*b.b,r).b);}else g=soft(p,r);
     /* what sits just outside mirrors in the rim */
@@ -59,8 +61,8 @@ void main(){
     float t=tch.z*exp(-dot(p-tch.xy,p-tch.xy)/(2.*tch.w*tch.w));
     g+=t*(dk>.5?vec3(.115,.12,.14)+hue*.09:vec3(.14));
     float a=dot(n,L);
-    g+=exp(-pow((d+4.5)/4.,2.))*(.15*max(a,0.)+.085*max(-a,0.))*(dk>.5?1.:1.6);
-    g*=1.-.20*exp(-pow((d+2.4)/1.5,2.))*(1.-max(a,0.));
+    g+=exp(-sq((d+4.5)/4.))*(.15*max(a,0.)+.085*max(-a,0.))*(dk>.5?1.:1.6);
+    g*=1.-.20*exp(-sq((d+2.4)/1.5))*(1.-max(a,0.));
     g+=hi(d,n,1.5)*(dk>.5?.86:1.)*(1.+1.6*t);
     /* the search button fills in when it is the open view */
     float cs=fs*clamp(.5-(length(p-cir.xy)-cir.z+3.)*P,0.,1.);
@@ -68,7 +70,7 @@ void main(){
     /* labels: a soft shade of the page behind them, then the print */
     vec3 pr=dk>.5?vec3(1):vec3(.045,.045,.06);
     g=mix(g,dk>.5?vec3(.02,.02,.028):vec3(1),halo*(dk>.5?.68:.70)*(1.-cs));
-    float near=smoothstep(6.,-10.,box(p,bub));
+    float near=1.-smoothstep(-10.,6.,box(p,bub));
     g=mix(g,mix(pr,1.-pr,cs),textureLod(ink,p/S,0.).a*mix(.80,1.,max(near,cs)));
     c=mix(c,g,clamp(.5-d*P,0.,1.));
   }
@@ -87,16 +89,16 @@ void main(){
   c=mix(c,dk>.5?vec3(1):vec3(0),rest*(dk>.5?.13:.075));
   c+=rest*hi(q,n,1.3)*(dk>.5?.34:.5);
   /* lifted: a clear lens with a shadow under it */
-  float sh=up*ba*(dk>.5?.5:.17)*smoothstep(24.,-6.,box(p-vec2(0,8),bub));
+  float sh=up*ba*(dk>.5?.5:.17)*(1.-smoothstep(-6.,24.,box(p-vec2(0,8),bub)));
   c*=a*(1.-sh);a=sh+a*(1.-sh);
   if(m*vis>.001){
     vec2 z=bub.xy+(p-bub.xy)/(1.+.15*up);float w=15.;
     vec3 b=bend(q,w,17.,.10)*up,g=vec3(get(z-n*b.r).r,get(z-n*b.g).g,get(z-n*b.b).b);
     float ed=1.-clamp(-q/w,0.,1.),l=dot(n,L),y=(p.y-bub.y)/bub.w;
     g=dk>.5?g*1.06+.035:mix(g,vec3(1),.10);
-    g+=exp(-pow((q+5.)/5.,2.))*(.24*max(l,0.)+.15*max(-l,0.));
-    g+=smoothstep(.1,-1.,y)*.07*(1.-ed);
-    g*=1.-.26*exp(-pow((q+2.8)/1.7,2.))*(1.-max(l,0.));
+    g+=exp(-sq((q+5.)/5.))*(.24*max(l,0.)+.15*max(-l,0.));
+    g+=(1.-smoothstep(-1.,.1,y))*.07*(1.-ed);
+    g*=1.-.26*exp(-sq((q+2.8)/1.7))*(1.-max(l,0.));
     g+=hi(q,n,1.8)*1.25;
     c=mix(c,min(g,1.),m*vis);a=mix(a,1.,m*vis);
   }

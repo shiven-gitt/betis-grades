@@ -65,7 +65,7 @@ void main(){
   for(int i=0;i<4;i++){float a=rp[i].z;if(a<0.)continue;vec2 q=p-rp[i].xy;float d=length(q),w=d-a*1.5;
     p+=q/(d+.02)*sin(w*17.)*exp(-w*w*42.)*exp(-a*2.1)*.13;}
   float u=p.x*.62+p.y*.4+.2*sin(p.y*1.7+t*.23+ph*6.)+.11*sin(p.x*3.1-t*.17);
-  float f=pow(.5+.5*sin(u*8.+1.4*sin(p.y*2.1-t*.2)),1.7);
+  float f=pow(max(.5+.5*sin(u*8.+1.4*sin(p.y*2.1-t*.2)),0.),1.7);
   float n=(.16+.84*f+.16*f*sin(u*37.+t*.3))*exp(-(p.y-.92*sp)*(p.y-.92*sp)*mix(2.1,1.1,sp))*fade;
   vec3 c=pal(u*.36+ph);
   vec3 k=dk>.5?c*c*n*1.15+c*n*.22:mix(vec3(1),c,n*.52);
@@ -133,7 +133,7 @@ ${ground}  if(d<1.5){
     float rim=pow(b,5.);
     k*=1.-.42*pow(b,2.2)*clamp(.5+dot(g,vec2(.3,.8)),0.,1.);
     k+=s1*1.25+s2*.5+rim*(.32+.5*clamp(dot(g,vec2(-.5,-.85)),0.,1.));
-    c=mix(c,k,smoothstep(1.,-1.,d*sc));
+    c=mix(c,k,1.-smoothstep(-1.,1.,d*sc));
   }
 ${end}
 }`;
@@ -150,8 +150,8 @@ float D(vec2 q){float d=w.x*one(id.x,q);if(w.y>.002)d+=w.y*one(id.y,q);if(w.z>.0
   float edge=exp(-dot(p,p)*.42);
   vec3 c=dk>.5?mix(bg,F*.86,edge):mix(bg,F,edge*.85);
   float sh=D(q-vec2(-5,-15));
-  c*=1.-(dk>.5?.55:.24)*smoothstep(26.,-12.,sh);
-  c+=F*.55*smoothstep(-4.,-19.,sh);
+  c*=1.-(dk>.5?.55:.24)*(1.-smoothstep(-12.,26.,sh));
+  c+=F*.55*(1.-smoothstep(-19.,-4.,sh));
 `, `  c+=${GRAIN};
   o=vec4(c,1);`));
   let ready = false;
@@ -198,10 +198,10 @@ float one(float i,vec2 q){vec2 c=clamp(q,vec2(2),vec2(${CW - 2}.,${CH - 2}.));ve
   return texture(s,(cell*vec2(${CW}.,${CH}.)+c)/vec2(${CW * COLS}.,${CH * 3}.)).r+length(q-c);}
 float D(vec2 q){float d=70.;for(int i=0;i<4;i++){vec2 a=vec2(q.x-cx[i]+${CW / 2}.,q.y);if(abs(q.x-cx[i])<${CW / 2 + 40}.)d=min(d,mix(one(ia[i],a),one(ib[i],a),wt[i]));}return d;}
 `, `vec2(0,${CH / 2}.)`, '.15', `  vec3 F=field(p);vec2 h=p*vec2(.46,1.);
-  float edge=exp(-dot(h,h)*1.7)*smoothstep(1.,.5,abs(p.y))*smoothstep(1.,.6,abs(px.x)/(r.x*.5));
+  float edge=exp(-dot(h,h)*1.7)*(1.-smoothstep(.5,1.,abs(p.y)))*(1.-smoothstep(.6,1.,abs(px.x)/(r.x*.5)));
   vec4 c=dk>.5?vec4(F*.86,1)*edge:vec4(F,1)*edge*.85;
-  float sh=D(q-vec2(-5,-15)),dim=1.-(dk>.5?.55:.24)*smoothstep(26.,-12.,sh);
-  c=vec4(c.rgb*dim,1.-(1.-c.a)*dim);c.rgb+=F*.55*smoothstep(-4.,-19.,sh);
+  float sh=D(q-vec2(-5,-15)),dim=1.-(dk>.5?.55:.24)*(1.-smoothstep(-12.,26.,sh));
+  c=vec4(c.rgb*dim,1.-(1.-c.a)*dim);c.rgb+=F*.55*(1.-smoothstep(-19.,-4.,sh));
 `, `  c.rgb+=${GRAIN}*c.a;o=c;`).replace('c=mix(c,k,', 'c=mix(c,vec4(k,1),'), true);
   function step() {
     if (!atlas) { const c = document.createElement('canvas'); c.width = CW; c.height = CH; pen = c.getContext('2d', {willReadFrequently: true}); atlas = new Float32Array(CW * CH * COLS * 3).fill(70); }

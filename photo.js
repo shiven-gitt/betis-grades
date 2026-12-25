@@ -22,6 +22,7 @@ const Photo = (() => {
 precision highp float;precision highp int;
 uniform vec2 S;uniform float s,dk,ph;uniform int kind;uniform vec3 c0,c1,c2,c3;
 ${PALG}
+float sq(float x){return x*x;}
 vec3 pal(float x){x=fract(x)*8.;int i=int(x);return mix(C[i],C[(i+1)%8],smoothstep(0.,1.,fract(x)));}
 float box(vec2 p,vec4 b,float r){vec2 q=abs(p-b.xy)-b.zw+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 float fold(vec2 p){float a=sin(p.x*2.3+p.y*1.25+1.5*sin(p.y*1.25+ph));return .6*a+.4*sin(p.x*1.6-p.y*2.9+1.7*a+ph*2.)+.10*sin(p.x*7.-p.y*3.1+3.*a);}
@@ -32,11 +33,11 @@ vec3 bg(vec2 px,float fine){
   if(kind==3){
     float h=fold(p),e=.02;vec2 g=vec2(fold(p+vec2(e,0))-h,fold(p+vec2(0,e))-h)/e;
     vec3 c=mix(c0,c1,smoothstep(-1.,.05,h));c=mix(c,c2,smoothstep(-.1,.75,h)*.92);c=mix(c,c3,smoothstep(.45,1.05,h)*.8);
-    float l=dot(g,vec2(-.55,-.83));c*=1.+.20*clamp(l,-1.6,1.6);c+=c3*.09*fine*pow(clamp(l*.42,0.,1.),2.);
+    float l=dot(g,vec2(-.55,-.83));c*=1.+.20*clamp(l,-1.6,1.6);c+=c3*.09*fine*sq(clamp(l*.42,0.,1.));
     return max(c,0.)*mix(.72,1.,smoothstep(-1.1,.5,p.y));
   }
-  float u=p.x*.62+p.y*.4+.2*sin(p.y*1.7+ph*6.)+.11*sin(p.x*3.1),f=pow(.5+.5*sin(u*8.+1.4*sin(p.y*2.1)),1.7);
-  float n=(.16+.84*f+.18*fine*f*sin(u*37.))*exp(-pow(p.y*.62+.12,2.)*.9);
+  float u=p.x*.62+p.y*.4+.2*sin(p.y*1.7+ph*6.)+.11*sin(p.x*3.1),f=pow(max(.5+.5*sin(u*8.+1.4*sin(p.y*2.1)),0.),1.7);
+  float n=(.16+.84*f+.18*fine*f*sin(u*37.))*exp(-sq(p.y*.62+.12)*.9);
   vec3 c=pal(u*.36+ph);return kind==0?(c*c*1.15+c*.22)*n:mix(vec3(1),c,n*.40);
 }
 `;
@@ -60,16 +61,16 @@ void main(){
   float w=min(9.*s,b.w*.7),ed=1.-clamp(-d/w,0.,1.),v=clamp((p.y-b.y)/b.w,-1.,1.),h=clamp((p.x-b.x)/b.z,-1.,1.);
   vec3 m=bend(d,w,30.*s,.12)*2.4;vec2 q=b.xy+(p-b.xy)*.9;
   vec3 g=vec3(bg(q-n*m.r,ed).r,bg(q-n*m.g,ed).g,bg(q-n*m.b,ed).b);
-  float l=dot(g,vec3(.2126,.7152,.0722)),a=dot(n,L),sheen=smoothstep(1.2,-1.4,v+h*.35);
+  float l=dot(g,vec3(.2126,.7152,.0722)),a=dot(n,L),sheen=1.-smoothstep(-1.4,1.2,v+h*.35);
   if(t.a>.5){g=mix(vec3(l),g,1.25);g=g*.62+vec3(.05)+t.rgb*.085;g+=.075*sheen;g+=t.rgb*.16*ed*ed*smoothstep(-.2,1.,v);}
   else if(dk>.5){vec3 c=t.rgb*(.78+.35*l)+g*g*.34;c*=.90+.22*sheen;c+=t.rgb*.22*smoothstep(.1,1.,v)*(.4+.6*ed);g=c+.035*sheen;}
   else{vec3 c=mix(t.rgb,g,.16)*(.985+.05*sheen)+.05*sheen;g=c-(1.-t.rgb)*.16*ed*ed*smoothstep(-.2,1.,v);}
   /* white words have to stay readable where bright light falls through */
   if(dk>.5){float Y=dot(pow(max(g,0.),vec3(2.2)),vec3(.2126,.7152,.0722));g*=pow(min(1.,.175/max(Y,1e-4)),.42);}
   /* a hair of light along the rim: strongest at the top left, answered at the bottom right */
-  g*=1.-(dk>.5?.16:.05)*exp(-pow((d+2.*s)/(1.1*s),2.))*(1.-max(a,0.));
-  g+=smoothstep(s,.25*s,abs(d+.62*s))*((dk>.5?.10:.30)+.95*pow(max(a,0.),2.2)+.48*pow(max(-a,0.),3.));
-  g+=exp(-pow((d+3.2*s)/(2.6*s),2.))*(.10*max(a,0.)+.05*max(-a,0.));
+  g*=1.-(dk>.5?.16:.05)*exp(-sq((d+2.*s)/(1.1*s)))*(1.-max(a,0.));
+  g+=(1.-smoothstep(.25*s,s,abs(d+.62*s)))*((dk>.5?.10:.30)+.95*pow(max(a,0.),2.2)+.48*pow(max(-a,0.),3.));
+  g+=exp(-sq((d+3.2*s)/(2.6*s)))*(.10*max(a,0.)+.05*max(-a,0.));
   float cov=clamp(.5-d,0.,1.);o=vec4(min(g,1.)*cov,cov);}`;
   function link(gl, vs, fs) {
     const pr = gl.createProgram(); for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(x)); gl.attachShader(pr, x); }

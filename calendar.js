@@ -26,13 +26,13 @@ const Calendar = (() => {
   }
   function gather() {
     T = Plan.table; const [y, h] = Plan.term(); list = []; if (!T || T.year !== y || T.sem !== h) { T = T && {...T, c: {}, days: [], from: '', to: '', stale: true}; return; }
-    const rows = Plan.sem(Plan.now()).rows.filter(x => x.c && !x.c.includes('|')), seen = new Set();
+    const rows = Plan.sem(Plan.here()).rows.filter(x => x.c && !x.c.includes('|')), seen = new Set();
     for (const x of rows) { const t = T.c[x.c]; if (!t || seen.has(x.c)) continue; seen.add(x.c); list.push({code: x.c, name: Plan.name(x), mid: exam(t[0]), comp: exam(t[1]), sec: t[2], tint: TINT[list.length % TINT.length]}); }
     arrange(list);
   }
 
   /* ---- everything on one date, by the clock ---- */
-  const holiday = s => T.days.find(d => d[0] === s && d[2]), special = s => T.days.filter(d => d[0] === s && !d[2] && (!d[3] || d[3] === Plan.now()));
+  const holiday = s => T.days.find(d => d[0] === s && d[2]), special = s => T.days.filter(d => d[0] === s && !d[2] && (!d[3] || d[3] === Plan.here()));
   const teaching = s => T.from && s >= T.from && s <= T.to && !(s >= T.mid[0] && s <= T.mid[1]) && !holiday(s);
   function events(s) {
     const out = [];
@@ -83,7 +83,7 @@ const Calendar = (() => {
 
   /* ---- courses still to be picked, and the ones without hours ---- */
   function todo() {
-    const r = T.stale ? [] : Plan.sem(Plan.now()).rows.map((x, i) => ({x, i})), open_ = r.filter(o => o.x.k || o.x.c.includes('|')), loose = r.filter(o => o.x.c && !o.x.c.includes('|') && !T.c[o.x.c]);
+    const r = T.stale ? [] : Plan.sem(Plan.here()).rows.map((x, i) => ({x, i})), open_ = r.filter(o => o.x.k || o.x.c.includes('|')), loose = r.filter(o => o.x.c && !o.x.c.includes('|') && !T.c[o.x.c]);
     $('todo').innerHTML = (open_.length ? `<h2>Still to choose</h2><div class="panel evs">${open_.map(({x, i}) => `<div class="ev pickme"><span><b>${esc(x.k ? Plan.name(x) : 'One of these')}</b><small>${x.u} credits</small></span>${x.k ? `<button data-slot="${i}">Choose</button>` : x.c.split('|').map(k => `<button data-row="${i}" data-take="${esc(k)}">${esc((Plan.info(k)?.name || k).replace(/^Principles of /, ''))}</button>`).join('')}</div>`).join('')}</div>` : '') + (loose.length ? `<p class="quiet">No fixed hours: ${list_(loose.map(o => esc(Plan.name(o.x))))}.</p>` : '');
   }
 
@@ -97,13 +97,13 @@ const Calendar = (() => {
   }
   const list_ = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
   function dates() {
-    const t = today(), a = [...T.days.filter(d => !d[3] || d[3] === Plan.now()).map(d => ({on: d[0], text: d[1], off: d[2]})), ...Plan.me.d.map(o => ({on: o.on, text: o.t, own: 1}))].filter(d => d.on >= t).sort((x, y) => x.on.localeCompare(y.on)); let m = '';
+    const t = today(), a = [...T.days.filter(d => !d[3] || d[3] === Plan.here()).map(d => ({on: d[0], text: d[1], off: d[2]})), ...Plan.me.d.map(o => ({on: o.on, text: o.t, own: 1}))].filter(d => d.on >= t).sort((x, y) => x.on.localeCompare(y.on)); let m = '';
     $('dates').innerHTML = a.length ? `<h2>Dates</h2><div class="days">${a.map(d => { const k = MONTHS[D(d.on).getMonth()], h = k !== m ? `<h3>${m = k}</h3>` : ''; return `${h}<button data-go="${d.on}"${d.off ? ' class="off"' : d.own ? ' class="mine"' : ''}><b class="n">${D(d.on).getDate()}</b><small>${DAYS[wd(d.on)].slice(0, 3)}</small><span>${esc(d.text)}</span></button>`; }).join('')}</div>` : '';
   }
 
   /* ---- the same semester as a file for the phone's own calendar ---- */
   function ics() {
-    const z = (s, h) => { const d = new Date(Date.UTC(+s.slice(0, 4), s.slice(5, 7) - 1, +s.slice(8), 0, Math.round(h * 60) - 330)); return d.toISOString().replace(/[-:]|\.\d+/g, ''); }, text = s => s.replace(/[\\;,]/g, '\\$&'), out = ['BEGIN:VCALENDAR', 'VERSION:2.0', "PRODID:-//Beti's Grades//EN", 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Semester ' + Plan.now()], stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
+    const z = (s, h) => { const d = new Date(Date.UTC(+s.slice(0, 4), s.slice(5, 7) - 1, +s.slice(8), 0, Math.round(h * 60) - 330)); return d.toISOString().replace(/[-:]|\.\d+/g, ''); }, text = s => s.replace(/[\\;,]/g, '\\$&'), out = ['BEGIN:VCALENDAR', 'VERSION:2.0', "PRODID:-//Beti's Grades//EN", 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Semester ' + Plan.here()], stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
     const add = (id, lines) => out.push('BEGIN:VEVENT', `UID:${id.replace(/[^\w-]/g, '')}-${T.year}${T.sem}@betis-grades`, 'DTSTAMP:' + stamp, ...lines, 'END:VEVENT');
     if (!T.stale) for (const c of list) {
       for (const k in c.pick) { const [name, at, room, who] = c.pick[k]; for (let d = 0; d < 6; d++) { const hs = hours(at).filter(x => x[0] === d).map(x => x[1]).sort((a, b) => a - b); for (let i = 0; i < hs.length; i++) { let j = i; while (hs[j + 1] === hs[j] + 1) j++; const all = []; for (let s = plus(monday(T.from), d); s <= T.to; s = plus(s, 7)) if (s >= T.from) all.push(s); const skip = all.filter(s => !teaching(s)); add(`${c.code}-${name}-${d}${hs[i]}`, [`DTSTART:${z(all[0], hs[i])}`, `DTEND:${z(all[0], hs[j] + 5 / 6)}`, `RRULE:FREQ=WEEKLY;UNTIL=${z(T.to, 23.5)}`, ...skip.map(s => `EXDATE:${z(s, hs[i])}`), `SUMMARY:${text(c.name)}, ${KIND[k].toLowerCase()}`, `DESCRIPTION:${text(`${c.code} ${name}${who ? ', ' + who : ''}. From the tentative timetable of ${T.asof}.`)}`, ...(room ? ['LOCATION:' + room] : [])]); i = j; } } }
@@ -115,7 +115,7 @@ const Calendar = (() => {
     return [...out, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
   }
   async function send() {
-    const f = new File([ics()], `Semester ${Plan.now()}.ics`, {type: 'text/calendar'});
+    const f = new File([ics()], `Semester ${Plan.here()}.ics`, {type: 'text/calendar'});
     if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({files: [f]})) { try { return await navigator.share({files: [f]}); } catch (e) { if (e.name === 'AbortError') return; } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
@@ -144,7 +144,7 @@ const Calendar = (() => {
       if (rm) { Plan.me.d.splice(+rm.dataset.own, 1); Plan.save(); return redo(); }
       if (go) { to(go.dataset.go, 'week'); return scrollTo({top: 0, behavior: calm() ? 'auto' : 'smooth'}); }
       const take = q('[data-take]'), pick = q('[data-slot]'); if (pick) return Semester.name(+pick.dataset.slot);
-      if (take) { const s = Plan.sem(Plan.now()), r = s.rows[+take.dataset.row]; r.c = take.dataset.take; r.u = Plan.units(r.c); Plan.put(s); return redo(); }
+      if (take) { const s = Plan.sem(Plan.here()), r = s.rows[+take.dataset.row]; r.c = take.dataset.take; r.u = Plan.units(r.c); Plan.put(s); return redo(); }
       /* the sections nobody chose stay where they are once one is changed */
       if (sec) { const x = evs[open], k = x.k; for (const c of list) for (const q in c.pick) if (c.sec.filter(s => s[0][0] === q).length > 1) (Plan.me.t[c.code] ??= {})[q] ??= c.pick[q][0]; (Plan.me.t[x.c.code] ??= {})[k] = sec.dataset.sec; Plan.save(); open = null; const was = day; gather(); const h = hours(list.find(c => c.code === x.c.code).pick[k][1]); if (!h.some(y => y[0] === wd(was))) day = plus(monday(was), h[0][0]); week(); agenda(); exams(); return; }
       if (ln) { const i = +ln.dataset.ev; open = open === i ? null : i; agenda(); const s = $('aday').querySelector('.secs'); if (!s) return; [...s.children].forEach((x, j) => anim(x, {opacity: 0, transform: 'translateY(-12px)'}, SNAPPY, j * 22)); const low = s.getBoundingClientRect().bottom - innerHeight + 130; if (low > 0) scrollBy({top: low, behavior: calm() ? 'auto' : 'smooth'}); }

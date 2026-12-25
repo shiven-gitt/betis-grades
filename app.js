@@ -1,31 +1,33 @@
 const $ = id => document.getElementById(id);
 const G = ['A', 'A-', 'B', 'B-', 'C', 'C-', 'D', 'E'], COL = G.map((_, i) => `var(--g${i})`);
+/* on a student's own courses there is one more: NC, not cleared */
+const MARKS = [...G, 'NC'], TINTS = [...COL, 'var(--nc)'];
 const TERMS = {1: 'Sem 1', 2: 'Sem 2', 3: 'Summer'};
 const NAMES = {BIO: 'Biology', BIOT: 'Biotechnology', BITS: 'Institute-wide', CE: 'Civil', CHE: 'Chemical', CHEM: 'Chemistry', CS: 'Computer Science', DE: 'Design Engineering', ECE: 'Electronics & Comm', ECON: 'Economics', EE: 'Environmental', ENVS: 'Sustainability', EEE: 'Electrical', FIN: 'Finance', GS: 'General Studies', HSS: 'Humanities', INSTR: 'Instrumentation', IS: 'Information Systems', MAC: 'Math & Computing', MATH: 'Mathematics', ME: 'Mechanical', MEL: 'Microelectronics', MF: 'Manufacturing', MGTS: 'Management', MPBA: 'Business Analytics', MPH: 'Public Health', MSE: 'Manufacturing Systems', MST: 'Materials', MUSIC: 'Music', PHA: 'Pharmacy', PHY: 'Physics', SAN: 'Sanitation', SNS: 'Semiconductor & Nano', SS: 'Software Systems'};
 const FULL = {ECE: 'Electronics & Communication', EEE: 'Electrical & Electronics', INSTR: 'Electronics & Instrumentation', MAC: 'Mathematics & Computing', EE: 'Environmental Engineering'};
 const full = d => FULL[d] || NAMES[d] || d;
 const BRANCHES = ['BIO', 'BIOT', 'CE', 'CHE', 'CHEM', 'CS', 'ECE', 'ECON', 'EEE', 'GS', 'INSTR', 'MAC', 'MATH', 'ME', 'MF', 'PHA', 'PHY'];
-/* "Humanities Elective Courses", bits-pilani.ac.in/pilani/humanities-and-social-sciences/courses, read 23 Dec 2026 */
-const HUEL = new Set(['BITS F214', 'BITS F226', 'BITS F385', 'BITS F399', 'SANS F111',
-  ...'211 212 221 223 224 231 232 233 234 241 242 243 244 245 311 312 313 321 322 325 326 327 331 332 333 343 344'.split(' ').map(n => 'GS F' + n),
-  ...'221 222 223 226 227 228 229 232 233 234 235 236 237 238 247 266 315 316 317 318 319 322 323 325 326 327 328 329 330 331 332 333 334 335 336 337 338 339 340 341 342 343 344 345 346 347 348 349 350 352 353 354 355 356 399'.split(' ').map(n => 'HSS F' + n)]);
-/* discipline electives and ID codes per branch: timetable.bits-dvm.org, read 23 Dec 2026 */
+/* humanities electives: the pool in Bulletin 2025-26 (IV-125 to IV-127) and the department's own list, bits-pilani.ac.in/pilani/humanities-and-social-sciences/courses, read 23 Dec 2026 */
+const HUEL = new Set(['BITS F214', 'BITS F226', 'BITS F239', 'BITS F328', 'BITS F385', 'BITS F399', 'BITS F419', 'BITS F458', 'SANS F111',
+  ...'211 212 213 221 222 223 224 231 232 233 234 241 242 243 244 245 311 312 313 321 322 325 326 327 331 332 333 334 343 344'.split(' ').map(n => 'GS F' + n),
+  ...'211 221 222 223 224 226 227 228 229 232 233 234 235 236 237 238 244 245 246 247 248 249 250 251 252 253 254 266 311 313 314 315 316 317 318 319 322 323 325 326 327 328 329 330 331 332 333 334 335 336 337 338 339 340 341 342 343 344 345 346 347 348 349 350 351 352 353 354 355 356 364 365 368 369 371 372 373 374 375 378 380 381 382 383 384 385 386 387 388 389 390 391 392 393 394 395 396 399'.split(' ').map(n => 'HSS F' + n)]);
+/* discipline electives per branch: timetable.bits-dvm.org, read 23 Dec 2026, and Bulletin 2025-26 IV-106 to IV-123 */
 const EL = Object.fromEntries(Object.entries({
- "CHE": "BIO G671;BIOT F425 F344;BITS F415 F416 F417 F418 F429;CHE F315 F316 F317 F411 F412 F413 F414 F415 F416 F417 F418 F419 F421 F422 F423 F424 F425 F433 F471 F497 F498 G511 G512 G513 G522 G523 G524 G526 G527 G528 G529 G532 G533 G551 G552 G554 G556 G557 G558 G568 G613 G614 G616 G617 G618 G619 G620 G622 G641;CHEM F325;ME F323;MST F332 F334 F339 G521",
- "CE": "BITS F313;CE F323 F324 F325 F345 F411 F412 F413 F415 F416 F417 F419 F420 F421 F422 F423 F425 F426 F427 F428 F429 F430 F431 F432 F433 F434 F435",
- "EEE": "BITS F312 F415;CS F213 F342 F372 F451 G553;ECE F312 F314 F331 F343 F423;INSTR F423;EEE F216 F245 F246 F345 F346 F318 F411 F414 F416 F417 F418 F419 F420 F422 F423 F424 F425 F426 F427 F428 F429 F430 F431 F432 F433 F434 F435 F437 F438 F462 F472 F473 F474 F475 F476 F477 F478 G512 G513 G626",
- "ME": "AN F311 F312 F313 F314 F315 F316;BITS F327 F415 F441 F451 F462;DE G514 G513;ECE F242;ECON F411;EEE F242;INSTR F242;MATH F313;ME F321 F323 F324 F325 F340 F411 F413 F414 F419 F420 F423 F424 F425 F426 F427 F428 F429 F430 F432 F434 F435 F436 F437 F438 F441 F443 F451 F452 F461 F472 F482 F483 F484 F485 G511 G512 G514 G515 G533 G534 G544 G614;MF F311 F321 F418 F421 F422 F485;MST G522",
+ "CHE": "BIO G671;BIOT F425 F344 F245;BITS F415 F416 F417 F418 F429;CHE F315 F316 F317 F411 F412 F413 F414 F415 F416 F417 F418 F419 F421 F422 F423 F424 F425 F433 F471 F497 F498 G511 G512 G513 G522 G523 G524 G526 G527 G528 G529 G532 G533 G551 G552 G554 G556 G557 G558 G568 G613 G614 G616 G617 G618 G619 G620 G622 G641;CHEM F325;ME F323;MST F332 F334 F339 G521",
+ "CE": "BITS F313;CE F323 F324 F325 F345 F411 F412 F413 F415 F416 F417 F419 F420 F421 F422 F423 F425 F426 F427 F428 F429 F430 F431 F432 F433 F434 F435 F331",
+ "EEE": "BITS F312 F415;CS F213 F342 F372 F451 G553;ECE F312 F314 F331 F343 F423;INSTR F423;EEE F216 F245 F246 F345 F346 F318 F411 F414 F416 F417 F418 F419 F420 F422 F423 F424 F425 F426 F427 F428 F429 F430 F431 F432 F433 F434 F435 F437 F438 F462 F472 F473 F474 F475 F476 F477 F478 G512 G513 G626 F436",
+ "ME": "AN F311 F312 F313 F314 F315 F316;BITS F327 F415 F441 F451 F462;DE G514 G513 G531;ECE F242;ECON F411;EEE F242;INSTR F242;MATH F313;ME F321 F323 F324 F325 F340 F411 F413 F414 F419 F420 F423 F424 F425 F426 F427 F428 F429 F430 F432 F434 F435 F436 F437 F438 F441 F443 F451 F452 F461 F472 F482 F483 F484 F485 G511 G512 G514 G515 G533 G534 G544 G614 F415 F416 F417 F418 F433;MF F311 F321 F418 F421 F422 F485;MST G522",
  "PHA": "BITS F467;MATH F212;PHA F316 F317 F413 F414 F415 F416 F417 F418 F419 F422 F432 F441 F442 F461 G546",
- "CS": "BITS F311 F312 F343 F364 F386 F452 F453 F454 F463 F464 F465 F466 F471;CS F266 F314 F315 F316 F317 F320 F321 F322 F366 F367 F376 F377 F401 F407 F413 F415 F422 F424 F425 F426 F427 F428 F429 F430 F431 F432 F433 F434 F435 F436 F437 F441 F444 F446 F451 F468 F469 F491 G513 G514 G519 G520 G527 G532;SS G514;IS F311 F341 F462;MATH F231 F441",
- "INSTR": "BITS F312 F415;CS F213 F342 F372 F451 G553;ECE F312 F314 F331 F343 F423;INSTR F423 F216 F413 F414 F415 F419 F420 F422 F424 F428 F429 F430 F432 F473;EEE F216 F245 F246 F345 F346 F318 F411 F414 F416 F417 F418 F419 F420 F422 F423 F424 F425 F426 F427 F428 F429 F430 F431 F432 F433 F434 F435 F437 F438 F462 F472 F473 F474 F475 F476 F477 F478 G512 G513 G626",
- "ECE": "BITS F415 F463;CS F213 F342 F372 F451 G553;ECE F312 F314 F331 F343 F423;INSTR F423 F412;EEE F216 F245 F246 F345 F346 F318 F411 F414 F416 F417 F418 F419 F420 F422 F423 F424 F425 F426 F427 F428 F429 F430 F431 F432 F433 F434 F435 F437 F438 F462 F472 F473 F474 F475 F476 F477 F478 G512 G513 G626",
+ "CS": "BITS F311 F312 F343 F364 F386 F452 F453 F454 F463 F464 F465 F466 F471 F459;CS F266 F314 F315 F316 F317 F320 F321 F322 F366 F367 F376 F377 F401 F407 F413 F415 F422 F424 F425 F426 F427 F428 F429 F430 F431 F432 F433 F434 F435 F436 F437 F441 F444 F446 F451 F468 F469 F491 G513 G514 G519 G520 G527 G532 F402 G557;SS G514;IS F311 F341 F462;MATH F231 F441 F421",
+ "INSTR": "BITS F312 F415;CS F213 F342 F372 F451 G553;ECE F312 F314 F331 F343 F423;INSTR F423 F216 F413 F414 F415 F419 F420 F422 F424 F428 F429 F430 F432 F473;EEE F216 F245 F246 F345 F346 F318 F411 F414 F416 F417 F418 F419 F420 F422 F423 F424 F425 F426 F427 F428 F429 F430 F431 F432 F433 F434 F435 F437 F438 F462 F472 F473 F474 F475 F476 F477 F478 G512 G513 G626 F311 F436",
+ "ECE": "BITS F415 F463;CS F213 F342 F372 F451 G553;ECE F312 F331 F423 F216 F414 F416 F418 F424 F428 F431 F472;INSTR F423 F412;EEE F216 F245 F246 F345 F346 F318 F411 F414 F416 F417 F418 F419 F420 F422 F423 F424 F425 F426 F427 F428 F429 F430 F431 F432 F433 F434 F435 F437 F438 F462 F472 F473 F474 F475 F476 F477 F478 G512 G513 G626 F313 F436",
  "MF": "BITS F415;ECON F411;ME F321 F323 F340 F416 F417 F419 F424 F425 F426 F432 F436 F443 F484;MF F321 F411 F412 F413 F414 F418 F422 F442 F453 F463 F471 F472 F473 F474 F485",
  "MAC": "BITS F311 F316 F386 F463 F464;CS F212 F402 F407 F415 F422 F425 F426 G513;ECON F354;IS F311;MAC F411;MATH F243 F315 F424 F425 F426 F428",
- "BIO": "BIO F216 F217 F231 F314 F315 F352 F411 F413 F417 F418 F419 F421 F431 F441 F451 G512 G513 G515 G522 G523 G524 G525 G526 G528 G544 G545 G561 G570 G612 G631 G632 G642 G643 G651 G661 G671;BIOT F345 F346 F347 F416 F422 F424;BITS F418;CHEM F212 F213;MATH F212;PHA G529",
- "CHEM": "CHEM F223 F320 F323 F324 F325 F326 F327 F328 F329 F330 F333 F334 F335 F336 F337 F412 F413 F415 F416 F422 F423 F430 F431 G513 G521 G541 G555 G556 G557 G558 G559 G561 G562 G563",
+ "BIO": "BIO F216 F217 F231 F314 F315 F352 F411 F413 F417 F418 F419 F421 F431 F441 F451 G512 G513 G515 G522 G523 G524 G525 G526 G528 G544 G545 G561 G570 G612 G631 G632 G642 G643 G651 G661 G671;BIOT F345 F346 F347 F416 F422 F424;BITS F418 F467;CHEM F212 F213;MATH F212;PHA G529",
+ "CHEM": "CHEM F223 F320 F323 F324 F325 F326 F327 F328 F329 F330 F333 F334 F335 F336 F337 F412 F413 F415 F416 F422 F423 F430 F431 G513 G521 G541 G555 G556 G557 G558 G559 G561 G562 G563 F414",
  "ECON": "ECON F215 F315 F345 F314 F351 F352 F353 F354 F355 F356 F357 F411 F412 F413 F414 F415 F417 F418 F419 F420 F422 F434 F435 F471 F266 F366 F367 F376 F377 F491;BITS F314 F482;FIN F314 F414 F315;MATH F212 F242 F424",
- "MATH": "BITS F314 F316 F343 F463 F232;CS F211 F364;MAC F211 F244 F313 F411;MATH F231 F314 F315 F316 F317 F353 F354 F378 F420 F421 F422 F423 F242 F425 F426 F427 F428 F429 F431 F432 F441 F444 F445 F456 F471 F481 F492",
- "PHY": "BIO F215;BITS F316 F317 F386 F416 F417 F466;EEE F426;MATH F424 F456;PHY F315 F316 F317 F318 F346 F378 F379 F412 F413 F414 F415 F416 F417 F418 F419 F420 F421 F422 F423 F424 F425 F426 F427 F428 F431 F432 F433 F434 F435 F438 G512"
+ "MATH": "BITS F314 F316 F343 F463 F232 F368;CS F211 F364;MAC F211 F244 F313 F411;MATH F231 F314 F315 F316 F317 F353 F354 F378 F420 F421 F422 F423 F425 F426 F427 F428 F429 F431 F432 F441 F444 F445 F456 F471 F481 F492 F424",
+ "PHY": "BIO F215;BITS F316 F317 F386 F416 F417 F466 F446;EEE F426;MATH F424 F456;PHY F315 F316 F317 F318 F346 F378 F379 F412 F413 F414 F415 F416 F417 F418 F419 F420 F421 F422 F423 F424 F425 F426 F427 F428 F431 F432 F433 F434 F435 F438 G512 F215"
 }).map(([k, v]) => [k, new Set(v.split(';').flatMap(g => { const [d, ...n] = g.split(' '); return n.map(x => d + ' ' + x); }))]));
 const ID = {A1: 'CHE', A2: 'CE', A3: 'EEE', A4: 'ME', A5: 'PHA', A7: 'CS', A8: 'INSTR', AA: 'ECE', AB: 'MF', AD: 'MAC', B1: 'BIO', B2: 'CHEM', B3: 'ECON', B4: 'MATH', B5: 'PHY', B7: 'SNS', AJ: 'ENVS', C2: 'GS', D2: 'GS'};
 /* 2024B1A4... -> Biology + Mechanical; only the branches are kept, never the ID */
@@ -141,7 +143,7 @@ function panes() {
   if (tab === 'mine') return editing || !picks.length ? [{title: 'Branches', picker: true}]
     : [...picks.map(branch), ...(saved.size ? [{title: 'Saved', list: c => saved.has(c.code)}] : [])];
   if (tab === 'hum') return [{title: 'Humanities', d: 'HSS', list: c => HUEL.has(c.code) || c.dept === 'HSS' || c.dept === 'GS', group: c => HUEL.has(c.code) ? '' : 'Not on the official elective list'}];
-  if (tab === 'my') return [Semester, Calendar];
+  if (tab === 'my') return [Semester, Calendar, Degree];
   if (tab === 'find') return [{title: 'Search', find: true, list: () => true}];
   if (dept === 'ALL') return [{title: 'All courses', list: () => true}];
   if (dept === 'RAM') return [{title: 'Ramesh', worst: true, list: () => true}];
@@ -208,9 +210,10 @@ function render() {
   if ($('strip').dataset.k !== all.map(x => x.title).join('|')) {
     $('strip').dataset.k = all.map(x => x.title).join('|');
     $('strip').innerHTML = all.map(x => `<button role="tab">${esc(x.title)}</button>`).join('');
+    $('small').firstElementChild.innerHTML = all.map(x => `<button tabindex="-1">${tab === 'all' && dept ? '<svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>' : ''}${esc(x.title)}</button>`).join('');
   }
-  [...$('strip').children].forEach((x, i) => x.setAttribute('aria-selected', i === pane));
-  $('words').hidden = !!p.find; $('field').hidden = !p.find; $('back').hidden = !(tab === 'all' && dept); $('edit').hidden = tab !== 'mine' || !!p.picker; $('skip').hidden = !p.picker || !!picks.length; $('tools').hidden = !p.list; $('sort').hidden = !!p.worst;
+  for (const s of [$('strip'), $('small').firstElementChild]) [...s.children].forEach((x, i) => x.setAttribute('aria-selected', i === pane));
+  Pop.shut(); $('title').hidden = !!p.find; $('head').classList.toggle('find', !!p.find); $('field').hidden = !p.find; $('back').hidden = !(tab === 'all' && dept); $('edit').hidden = tab !== 'mine' || !!p.picker; $('skip').hidden = !p.picker || !!picks.length; $('tools').hidden = !p.list; $('sort').hidden = !!p.worst;
   slideWords();
   document.querySelectorAll('#sort button').forEach(x => x.setAttribute('aria-selected', x.dataset.s === sorts[tab])); thumb($('sort'));
   document.querySelectorAll('#tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.t === tab)); $('find').setAttribute('aria-selected', tab === 'find');
@@ -256,18 +259,20 @@ const thumb = (host, fresh) => {
   e.style.width = b.offsetWidth + 'px'; e.style.transform = `translateX(${b.offsetLeft - 3}px)`;
 };
 
-/* ---- header: big words shrink into a glass edge ---- */
-let shrink = 1; const wordX = Spring(0, 330, 30, drawWords);
-function drawWords() { if (!wordX) return; $('strip').style.transform = `translateX(${wordX.x}px) scale(${shrink})`; $('words').style.setProperty('--l', wordX.x < -4 ? '34px' : '0px'); }
-function slideWords() {
-  const b = $('strip').children[pane]; if (!b) return;
-  const room = $('words').clientWidth - 30, whole = $('strip').scrollWidth * shrink;
-  wordX.go(-clamp(b.offsetLeft * shrink - (pane ? 30 : 0), 0, Math.max(0, whole - room)));
-}
+/* ---- header: the logo stays, the large title scrolls away under it, and a small one takes its place beside the logo ---- */
+const lane = (host, lead) => {
+  const x = Spring(0, 330, 30, v => { host.firstElementChild.style.transform = `translateX(${v}px)`; host.style.setProperty('--l', v < -4 ? '34px' : '0px'); });
+  /* titles that nearly fit are set a little smaller; longer rows slide to the open one */
+  return shrink => {
+    const s = host.firstElementChild, b = s.children[pane], room = host.clientWidth; if (!b || !room) return;
+    if (shrink) { s.style.setProperty('--fit', 1); const fit = room / s.scrollWidth; s.style.setProperty('--fit', fit < 1 && fit > .75 ? fit - .004 : 1); }
+    const over = s.scrollWidth - room; host.style.setProperty('--r', over > 1 ? '26px' : '0px'); x.go(over > 1 ? -clamp(b.offsetLeft - (pane ? lead : 0), 0, over + 26) : 0);
+  };
+};
+const bigLane = lane($('words'), 30), smallLane = lane($('small'), 24), slideWords = () => { bigLane(true); smallLane(); };
 let lastY = 0; const mini = Spring(1, 320, 28, x => { $('nav').style.scale = x; Bar.kick(60); });
 addEventListener('scroll', () => {
-  const y = Math.max(0, scrollY), p = clamp(y / 60, 0, 1), was = shrink;
-  shrink = 1 - p * .38; $('head').style.setProperty('--stuck', p); drawWords(); if (p !== clamp(lastY / 60, 0, 1)) slideWords();
+  const y = Math.max(0, scrollY), at = y > 34 ? '2' : y > 2 ? '1' : '0', h = $('head'); if (h.dataset.at !== at) h.dataset.at = at;
   if (Math.abs(y - lastY) > 5 || y < 10) mini.go(y > lastY && y > 60 ? .84 : 1);
   if (tab === 'all' && !dept) Light.phase(.02 + y / Math.max(1, document.body.scrollHeight - innerHeight) * .8);
   lastY = y; if (still()) Light.kick();
@@ -286,13 +291,14 @@ async function leave(dx) {
 async function go(next, dir = 0) {
   if (next.tab) { tab = next.tab; placePill(); }
   const focus = tab === 'find' && next.tab;
-  if (focus) { $('words').hidden = true; $('field').hidden = false; $('q').focus({preventScroll: true}); }
+  if (focus) { $('title').hidden = true; $('head').classList.add('find'); $('field').hidden = false; $('q').focus({preventScroll: true}); }
   if (!await leave(-dir * 50)) return;
   if ('dept' in next) dept = next.dept; if ('pane' in next) pane = next.pane; if ('editing' in next) editing = next.editing;
   scrollTo(0, 0); $('body').style.translate = ''; render(); enter(dir * 90);
 }
 const toTab = t => { if (t === tab) { if (t === 'all' && dept) go({dept: null}, -1); else scrollTo({top: 0, behavior: 'smooth'}); return placePill(); } const d = Math.sign(ORDER.indexOf(t) - ORDER.indexOf(tab)); go({tab: t, pane: 0, dept: null, editing: false}, t === 'find' || tab === 'find' ? 0 : d); };
 $('strip').addEventListener('click', e => { const i = [...$('strip').children].indexOf(e.target); if (i >= 0 && i !== pane) go({pane: i}, Math.sign(i - pane)); });
+$('small').addEventListener('click', e => { const b = e.target.closest('button'), i = b ? [...b.parentElement.children].indexOf(b) : -1; if (i < 0) return; if (tab === 'all' && dept) go({dept: null}, -1); else if (i !== pane) go({pane: i}, Math.sign(i - pane)); else scrollTo({top: 0, behavior: calm() ? 'auto' : 'smooth'}); });
 $('back').addEventListener('click', () => go({dept: null}, -1));
 $('edit').addEventListener('click', () => go({editing: true, pane: 0}));
 $('find').addEventListener('click', () => tab === 'find' ? $('q').focus() : toTab('find'));
@@ -315,6 +321,31 @@ function menu(open) {
   else m.animate([{opacity: 0, transform: 'scale(.4,.2)'}], {duration: 170, easing: 'cubic-bezier(.4,0,.9,.5)', fill: 'forwards'}).onfinish = e => { m.hidden = true; e.target.cancel(); };
 }
 $('sem').addEventListener('click', () => menu($('menu').hidden));
+/* the same menu for any button: items are {k, text, note}; it opens where there is room and springs out of the button */
+const Pop = (() => {
+  let el = null, from = null;
+  function shut() {
+    if (!el) return; const m = el; el = null; from.setAttribute('aria-expanded', false); if (calm()) return m.remove(); m.style.pointerEvents = 'none';
+    m.animate([{opacity: 0, transform: 'scale(.5,.35)'}], {duration: 150, easing: 'cubic-bezier(.4,0,.9,.5)', fill: 'forwards'}).onfinish = () => m.remove();
+  }
+  function open(btn, items, pick, near) {
+    const same = el && from === btn; shut(); if (same) return; from = btn; btn.setAttribute('aria-expanded', true);
+    const m = el = document.createElement('div'); m.className = 'pop glass'; m.setAttribute('role', 'listbox'); m.innerHTML = items.map((x, i) => `<button role="option" data-i="${i}"${x.on ? ' aria-selected="true"' : ''}><span>${esc(x.text)}</span>${x.note ? `<small>${esc(x.note)}</small>` : ''}</button>`).join(''); $('app').append(m);
+    const a = $('app').getBoundingClientRect(), r = btn.getBoundingClientRect(), top = $('head').getBoundingClientRect().bottom + 6, low = innerHeight - 104, under = low - r.bottom, over = r.top - top, up = under < Math.min(m.scrollHeight, 270) && over > under;
+    const tall = clamp((up ? over : under) - 14, 150, 430);
+    /* a longer list ends in the middle of a line, so it shows that it goes on */
+    m.style.maxHeight = (m.scrollHeight > tall ? 6 + 46 * (Math.floor(tall / 46 - .7) + .55) : tall) + 'px'; const w = m.offsetWidth, h = m.offsetHeight, x = clamp(r.right - w + 6, 16, innerWidth - 16 - w), y = up ? r.top - h - 8 : r.bottom + 8;
+    m.style.left = x - a.left + 'px'; m.style.top = y - a.top + 'px'; m.style.transformOrigin = `${clamp(r.left + r.width / 2 - x, 24, w - 24)}px ${up ? '100%' : '0'}`;
+    /* starts at the choice made before, or at the likely one, with half a line of what is above it */
+    const i = items.findIndex(x => x.on), at = i >= 0 ? i : items.findIndex(x => x.k === near); if (at > 0) m.scrollTop = m.children[at].offsetTop - 28;
+    m.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; shut(); pick(items[+b.dataset.i].k); });
+    m.addEventListener('keydown', e => { const d = {ArrowDown: 1, ArrowUp: -1}[e.key], all = [...m.children]; if (e.key === 'Escape') { shut(); btn.focus(); } if (d) { e.preventDefault(); all[clamp(all.indexOf(document.activeElement) + d, 0, all.length - 1)].focus(); } });
+    if (btn.matches(':focus-visible')) m.children[Math.max(0, i)].focus({preventScroll: true});
+    anim(m, {opacity: 0, transform: 'scale(.35,.15)'}, BOUNCY); [...m.children].filter(b => b.offsetTop > m.scrollTop - 50 && b.offsetTop < m.scrollTop + h).forEach((b, j) => anim(b, {opacity: 0, transform: `translateY(${up ? 14 : -14}px)`}, BOUNCY, 30 + j * 20));
+  }
+  addEventListener('scroll', shut, {passive: true}); document.addEventListener('pointerdown', e => { if (el && !e.target.closest('.pop') && !from.contains(e.target)) shut(); });
+  return {open, shut};
+})();
 $('menu').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; menu(false); $('sem').focus({preventScroll: true}); if (b.dataset.k !== sem) { setSem(b.dataset.k); reorder(); } });
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#menu,#sem')) menu(false); });
 addEventListener('scroll', () => menu(false), {passive: true});
@@ -497,7 +528,7 @@ async function start(kept) {
   else if (!picks.length && store.get('prism-skip', false)) tab = 'all';
   placePill(); render();
   if (kept.tab) Intro.cut();
-  else await Intro.play(at => [$('head'), $('tools'), ...[...$('body').children].slice(0, 4)].filter(x => !x.hidden).map((x, i) => anim(x, {opacity: 0, transform: 'translateY(46px)'}, BOUNCY, at + i * 65)).concat(anim($('nav'), {opacity: 0, transform: 'translateY(130px)'}, BOUNCY, at + 160)));
+  else await Intro.play(at => [$('head'), $('title'), $('tools'), ...[...$('body').children].slice(0, 4)].filter(x => !x.hidden).map((x, i) => x === $('title') ? anim(x, {opacity: 0, transform: 'translateY(14px)'}, SNAPPY, at + 300) /* once the logo has flown past */ : anim(x, {opacity: 0, transform: 'translateY(46px)'}, BOUNCY, at + i * 65)).concat(anim($('nav'), {opacity: 0, transform: 'translateY(130px)'}, BOUNCY, at + 160)));
   const h = location.hash.match(/^#c-(.+)$/), code = kept.open || (h && courses.find(c => c.code.replace(/\s+/g, '-') === h[1])?.code);
   if (code) openCourse(code);
   setTimeout(() => { Glyph.warm(); setTimeout(() => { Figure.warm(); Plan.load(); }, 1500); }, 1200);

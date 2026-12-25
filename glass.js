@@ -238,7 +238,7 @@ float D(vec2 q){float d=70.;for(int i=0;i<4;i++){vec2 a=vec2(q.x-cx[i]+${CW / 2}
   return {
     /* into a box that also holds the number as text, for when there is no WebGL */
     put(host) { if (!make()) return false; while (!ready()) step(); host.append(cv); host.classList.add('gl'); size = 0; kick(); return true; },
-    set(v, snap) { text = v == null ? '–' : v >= 9.995 ? '10.0' : v.toFixed(2); mkTo = v == null ? .5 : Math.max(0, Math.min(1, (v - 3) / 8)); if (ready()) lay(snap); if (snap) { mk = mkTo; vel = 0; } kick(); },
+    set(v, snap, tone = v) { text = v == null ? '–' : typeof v === 'string' ? v : v >= 9.995 ? '10.0' : v.toFixed(2); mkTo = tone == null ? .5 : Math.max(0, Math.min(1, (tone - 3) / 8)); if (ready()) lay(snap); if (snap) { mk = mkTo; vel = 0; } kick(); },
     run(v) { run = v; kick(); }, kick,
     warm() { if (make()) { const go = () => { if (ready()) return; step(); setTimeout(go, 60); }; go(); } }
   };

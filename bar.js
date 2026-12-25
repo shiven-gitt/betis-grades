@@ -123,10 +123,12 @@ void main(){
   }
 
   /* ---- painting page content the way the browser laid it out ---- */
+  /* the pieces of a page that are drawn, each with everything inside it */
+  const PIECES = '.row,.item,h2,h3,h4,#done,.none,#snd,.nm,.pad,.foot,#sumbtn,#whoami,.ln,.ev.own,.secs button,.pickme,.days button,.quiet,#ics,.rq,.got,.pill.wide';
   let epoch = 0; const cache = new WeakMap(), looks = new Map(), range = document.createRange(), fonts = new Map();
   const seen = c => c && c !== 'transparent' && !/^rgba\(\d+, \d+, \d+, 0\)$/.test(c) && !/\/ 0\)$/.test(c);
-  function look(el) {
-    const key = el.hasAttribute('style') || el.closest('[aria-pressed],[aria-expanded],[aria-selected]') ? null : el.parentElement?.className + '>' + el.tagName + '.' + (el.className.baseVal ?? el.className);
+  function look(el, scope) {
+    const key = el.hasAttribute('style') || el.closest('[aria-pressed],[aria-expanded],[aria-selected]') ? null : scope + '|' + el.parentElement?.className + '>' + el.tagName + '.' + (el.className.baseVal ?? el.className);
     if (key && looks.has(key)) return looks.get(key);
     const s = getComputedStyle(el), v = {color: s.color, bg: el.classList.contains('row') ? '' : s.backgroundColor, r: parseFloat(s.borderTopLeftRadius) || 0, font: `${Math.round(s.fontWeight / 10) * 10} ${s.fontSize} ${s.fontFamily}`, hide: s.visibility === 'hidden' || s.display === 'none', o: +s.opacity};
     if (key && v.o && !v.hide) looks.set(key, v); return v;
@@ -148,11 +150,11 @@ void main(){
       ops.push({k: 'p', p, x: r.left - box.left, y: r.top - box.top, w: r.width, s: k, turn, fill: s.fill !== 'none' && (any || seen(s.fill)) ? s.fill : '', stroke: s.stroke !== 'none' && (any || seen(s.stroke)) ? s.stroke : '', lw: parseFloat(s.strokeWidth) || 1});
     }
   }
-  function walk(el, box, ops, top, any) {
-    const st = look(el); if (st.hide || !st.o) return;
+  function walk(el, box, ops, top, any, scope = el.className + el.tagName) {
+    const st = look(el, scope); if (st.hide || !st.o) return;
     if (seen(st.bg)) { const r = top ? box : el.getBoundingClientRect(); if (r.width) ops.push({k: 'r', x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height, r: Math.min(st.r, r.height / 2, r.width / 2), c: st.bg}); }
     for (const n of el.childNodes) {
-      if (n.nodeType === 1) { if (n.tagName === 'svg') shapes(n, box, ops, any); else if (n.tagName !== 'INPUT') walk(n, box, ops, false, any); continue; }
+      if (n.nodeType === 1) { if (n.tagName === 'svg') shapes(n, box, ops, any); else if (n.tagName !== 'INPUT') walk(n, box, ops, false, any, scope); continue; }
       if (n.nodeType !== 3) continue;
       const re = /\S+/g; let m;
       while ((m = re.exec(n.data))) {
@@ -183,7 +185,7 @@ void main(){
   let vars = {}, blocks = [], panels = [], stale = true, busy = 0;
   function index() {
     stale = false; const at = el => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return {el, a: y, b: y + el.offsetHeight}; };
-    panels = [...host.querySelectorAll('.panel')].filter(x => !x.hidden).map(at); blocks = [...host.querySelectorAll('.row,.item,h2,#done,.none')].filter(x => x.offsetHeight).map(at);
+    panels = [...host.querySelectorAll('.panel')].filter(x => !x.hidden).map(at); blocks = [...host.querySelectorAll(PIECES)].filter(x => x.offsetHeight).map(at);
     const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim(); vars = {bg: v('--bg'), line: v('--line'), panel: v('--panel'), edge: v('--edge')};
   }
   function paint(rect, s, now) {
@@ -265,7 +267,7 @@ void main(){
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); live = false; nav.classList.remove('gl'); }); cv.addEventListener('webglcontextrestored', () => { shown = painted = ''; boot(); });
     addEventListener('scroll', () => kick(200), {passive: true}); addEventListener('resize', () => { stale = true; inkKey = ''; epoch++; kick(500); });
     document.addEventListener('visibilitychange', () => kick(300)); document.fonts?.ready.then(() => { fonts.clear(); inkKey = ''; epoch++; kick(200); });
-    new MutationObserver(ms => { for (const m of ms) { if (m.type === 'childList' || m.attributeName === 'hidden') stale = true; if (m.type === 'attributes' && m.target !== host) { const b = m.target.closest('.row,.item,h2'); if (b) cache.delete(b); } } busy = performance.now() + (ms.every(m => m.attributeName === 'style') ? 120 : 1500); kick(0); }).observe(host, {childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'aria-pressed', 'aria-expanded', 'style']});
+    new MutationObserver(ms => { for (const m of ms) { if (m.type === 'childList' || m.attributeName === 'hidden') stale = true; if (m.target !== host) { const b = m.target.closest?.(PIECES); if (b) cache.delete(b); } } busy = performance.now() + (ms.every(m => m.attributeName === 'style') ? 120 : 1500); kick(0); }).observe(host, {childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'aria-pressed', 'aria-expanded', 'style']});
     const theme = () => { epoch++; looks.clear(); stale = true; kick(900); }; new MutationObserver(theme).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme', 'class']}); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', theme);
     /* touch: light spreads from the finger */
     nav.addEventListener('pointerdown', e => { touch.x = e.clientX; touch.y = e.clientY; touch.on = 1; touch.r = 22; if (find.contains(e.target)) push.to = 1; kick(400); }, true);

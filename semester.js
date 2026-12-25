@@ -125,12 +125,13 @@ const Semester = (() => {
 
   /* ---- adding a course, or naming an elective ---- */
   const chosen = () => slot >= 0 ? at(cur).rows[slot] : null;
-  function hits() {
-    const q = $('myadd').value.trim(), x = chosen(), k = kind ?? x?.k, here = cur === Plan.here() && Plan.running, have = new Set(at(cur).rows.map(r => r.c)), first = Plan.isSummer(cur) ? Plan.ran : null;
-    found = Plan.find(q, k, here ? c => c in here : null, first).filter(c => !have.has(c.code)).slice(0, 90); const block = here ? Calendar.guard() : () => null, no = new Map(found.map(c => [c, block(c.code)]));
-    if (!q) found.sort((a, b) => !!no.get(a) - !!no.get(b)); found = found.slice(0, q ? 8 : 60);
-    $('myhits').hidden = !found.length && !q; $('myhits').innerHTML = found.map((c, i) => { const s = c.sems?.[0], a = s ? gradeFor(s, s.avg) : -1, was = first?.has(c.code) ? 'ran last summer' : ''; return `<button data-n="${i}"><span><small>${esc(c.code)}<i class="cr">${c.credits ? credits(c.credits) : ''}</i>${was ? `<i class="cr">${was}</i>` : ''}</small><b>${esc(c.name || c.code)}</b>${no.get(c) ? `<small class="bad">${esc(no.get(c))}</small>` : ''}</span>${a < 0 ? '' : `<em style="color:${COL[a]}">${G[a]}<small>avg</small></em>`}</button>`; }).join('') || (q ? '<p>No course like that</p>' : '');
+  /* what to offer for a term: only what runs, if it is the one the timetable is for, and then with its hours; what fits comes first */
+  function offer(q, k, id) {
+    const here = id === Plan.here() && Plan.running, have = new Set(Plan.sem(id).rows.map(r => r.c)), first = Plan.isSummer(id) ? Plan.ran : null, block = here ? Calendar.guard() : () => null, facts = here && Calendar.facts();
+    let a = Plan.find(q, k, here ? c => c in here : null, first).filter(c => !have.has(c.code)).slice(0, 90); const no = new Map(a.map(c => [c, block(c.code)])); if (!q) a.sort((x, y) => !!no.get(x) - !!no.get(y)); a = a.slice(0, q ? 8 : 60);
+    return [a, a.map((c, i) => { const s = c.sems?.[0], g = s ? gradeFor(s, s.avg) : -1, more = here ? facts(c.code)?.brief : first?.has(c.code) ? 'ran last summer' : ''; return `<button data-n="${i}"><span><small>${esc(c.code)}<i class="cr">${c.credits ? credits(c.credits) : ''}</i>${more ? `<i class="cr">${more}</i>` : ''}</small><b>${esc(c.name || c.code)}</b>${no.get(c) ? `<small class="bad">${esc(no.get(c))}</small>` : ''}</span>${g < 0 ? '' : `<em style="color:${COL[g]}">${G[g]}<small>avg</small></em>`}</button>`; }).join('') || (q ? '<p>No course like that</p>' : '')];
   }
+  function hits() { const q = $('myadd').value.trim(), box = $('myhits'); [found, box.innerHTML] = offer(q, kind ?? chosen()?.k, cur); box.hidden = !box.innerHTML; }
   function add(c) {
     const i = slot; let j; edit(r => { if (i >= 0 && r[i]) { r[i] = {c: c.code, u: c.credits || r[i].u, g: r[i].g}; j = i; } else j = r.push({c: c.code, u: c.credits || 3, g: null}) - 1; });
     $('myadd').value = ''; $('myhits').hidden = true; aimSlot(-1); $('myadd').blur(); T = Plan.tally(); flow(() => { list(); sums(); }); if (i < 0) anim(rowAt(j), {opacity: 0, transform: 'translateY(-26px) scale(.95)'}, BOUNCY); unfold(j, true); setTimeout(() => reveal(rowAt(j)), 260);
@@ -185,7 +186,7 @@ const Semester = (() => {
     pointercancel() { const h = hold; hold = null; if (h && h.i >= 0 && h.i === open) paint(h.i); },
     keydown(e) {
       const p = e.target.closest('.pad'), t = e.target.closest('#path button'), d = {ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1}[e.key];
-      if (e.target.id === 'myadd') { if (e.key === 'Enter' && found[0]) { e.preventDefault(); add(found[0]); } if (e.key === 'Escape') { $('myhits').hidden = true; aimSlot(-1); } return; }
+      if (e.target.id === 'myadd') { if (e.key === 'Enter') { e.preventDefault(); if (e.target.value.trim() && found[0]) add(found[0]); else { $('myhits').hidden = true; e.target.blur(); } } if (e.key === 'Escape') { $('myhits').hidden = true; aimSlot(-1); } return; }
       if (e.target.id === 'myid' && e.key === 'Enter') { const w = Plan.read(e.target.value); if (w) become(w.y, w.b); return; }
       if (e.target.matches('input') && e.key === 'Enter') return e.target.blur();
       if (d && t) { e.preventDefault(); const s = T.list[clamp(idx(cur) + d, 0, T.list.length - 1)]; pick(s.id); $('path').querySelector(`[data-id="${s.id}"]`).focus({preventScroll: true}); }
@@ -223,7 +224,7 @@ const Semester = (() => {
       const s = Plan.sem(cur); s[k] = empty ? null : v; if (k === 'cg' && empty) s.cu = null; Plan.put(s); sums();
     }
   };
-  document.addEventListener('pointerdown', e => { const h = $('myhits'); if (h && !h.hidden && !e.target.closest('#myhits,#myaddbox')) { h.hidden = true; aimSlot(-1); } });
+  document.addEventListener('pointerdown', e => { const h = $('myhits'); if (h && !h.hidden && $('cg') && !e.target.closest('#myhits,#myaddbox')) { h.hidden = true; aimSlot(-1); } });
 
   const host = body => { const root = document.createElement('div'); root.id = 'cg'; body.append(root); for (const k in events) root.addEventListener(k, events[k]); return root; };
   return {
@@ -231,7 +232,7 @@ const Semester = (() => {
     /* from the calendar and the degree: name elective i of a term, open a course, or add one of a kind */
     async name(i, id = Plan.here(), k = null) { cur = id; await go({pane: 0}, -1); if (!$('mylist')?.children[i]) return; clearTimeout(soon); unfold(i, true); aimSlot(i, k); $('myadd').focus({preventScroll: true}); },
     async open(i, id) { cur = id; await go({pane: 0}, -1); if (!$('mylist')?.children[i]) return; clearTimeout(soon); if (open !== i) unfold(i, true); setTimeout(() => reveal(rowAt(i)), 260); },
-    async add(id, k) { cur = id; await go({pane: 0}, -1); if (!$('myadd')) return; clearTimeout(soon); aimSlot(-1, k); $('myadd').focus({preventScroll: true}); }, terms, make, credits,
+    async add(id, k) { cur = id; await go({pane: 0}, -1); if (!$('myadd')) return; clearTimeout(soon); aimSlot(-1, k); $('myadd').focus({preventScroll: true}); }, terms, make, credits, offer,
     /* the calendar asks who you are with the same screen */
     ask(body) { host(body); who(); },
     show(body) {

@@ -18,20 +18,22 @@ const Pass = (() => {
   const text = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), bytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
   const through = async (b, stream) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(stream)).arrayBuffer());
 
+  const parts = o => pairs(o, t => Object.values(t).join('.')), unparts = s => unpair(s, NAME, v => Object.fromEntries(v.split('.').filter(x => /^[LTP]\d{1,2}(E\d)?$/.test(x)).map(x => [x[0], x])));
   async function pack() {
     const me = Plan.me; if (!me.id) { me.id = Math.random().toString(36).slice(2, 8); store.set(KEY, me); }
     const a = [1, me.id, me.y || 0, me.b.join(' '), picks.join(' ') === me.b.join(' ') ? 0 : picks.join(' '), me.minor || 0, me.goal ?? 0, me.by || 0,
       Object.entries(me.s).map(([id, s]) => s.off ? [id] : [id, press(s.r || []), s.s ?? 0, s.c ?? 0, s.u ?? 0]),
-      pairs(me.t, t => Object.values(t).join('.')), pairs(me.as, k => k), me.d.map(o => o.at == null ? [o.t, o.on] : [o.t, o.on, o.at]), press([...saved].map(c => [c, null, null])), pairs(me.m, m => m.join('/')), pairs(me.e, t => t.toString(36))];
+      parts(me.t), pairs(me.as, k => k), me.d.map(o => o.at == null ? [o.t, o.on] : [o.t, o.on, o.at]), press([...saved].map(c => [c, null, null])), pairs(me.m, m => m.join('/')), pairs(me.e, t => t.toString(36)),
+      /* the sections that are still a guess, so both devices show the same week */ parts(Calendar.kit.guess)];
     const raw = new TextEncoder().encode(JSON.stringify(a)); try { return '1' + text(await through(raw, new CompressionStream('deflate-raw'))); } catch { return '0' + text(raw); }
   }
   async function unpack(p) {
     let raw = bytes(p.slice(1)); if (p[0] === '1') raw = await through(raw, new DecompressionStream('deflate-raw')); const a = JSON.parse(new TextDecoder().decode(raw)); if (a[0] !== 1) throw Error('version');
     const num = (v, top) => typeof v === 'number' && v > 0 && v <= top ? v : null, known = s => String(s || '').split(' ').filter(d => NAMES[d]), TERM = /^([1-6]-[12]|S[1-6]|PS)$/;
-    const me = {id: String(a[1]).slice(0, 8), y: num(a[2], 2100), b: known(a[3]).slice(0, 2), minor: Plan.minors.includes(a[5]) ? a[5] : null, goal: num(a[6], 10), by: TERM.test(a[7]) ? a[7] : null, s: {}, t: unpair(a[9], NAME, v => Object.fromEntries(v.split('.').filter(x => /^[A-Z]{1,2}\d{1,2}$/.test(x)).map(x => [x[0], x]))),
+    const me = {id: String(a[1]).slice(0, 8), y: num(a[2], 2100), b: known(a[3]).slice(0, 2), minor: Plan.minors.includes(a[5]) ? a[5] : null, goal: num(a[6], 10), by: TERM.test(a[7]) ? a[7] : null, s: {}, t: unparts(a[9]),
       as: unpair(a[10], NAME, v => /^(h|o|d|d1|d2|x)$/.test(v) ? v : null), d: (a[11] || []).filter(x => /^\d{4}-\d\d-\d\d$/.test(x[1])).map(([t, on, at]) => ({t: String(t).slice(0, 60), on, ...(num(at, 24) ? {at} : {})})), m: unpair(a[13], NAME, v => { const m = v.split('/').map(Number); return m.length === 2 && m.every(n => n >= 0 && n < 1000) ? m : null; }), e: unpair(a[14], /^(who|goal|minor|as|t|d|m|s[\w-]{2,3})$/, v => parseInt(v, 36) || null)};
     for (const [id, r, s, c, u] of a[8]) if (TERM.test(id)) me.s[id] = r == null ? {off: 1} : {r: raise(r), ...(num(s, 10) ? {s} : {}), ...(num(c, 10) ? {c} : {}), ...(num(u, 500) ? {u} : {})};
-    return {me, followed: a[4] ? known(a[4]) : me.b, stars: raise(a[12]).map(r => r[0])};
+    return {me, followed: a[4] ? known(a[4]) : me.b, stars: raise(a[12]).map(r => r[0]), guess: unparts(a[15])};
   }
 
   /* ---- the code itself ---- */
@@ -89,7 +91,7 @@ const Pass = (() => {
   }
   const who = m => m.b.length ? `${m.b.map(d => NAMES[d]).join(' + ')}, ${m.y}` : String(m.y || '');
   function land(r, both) {
-    const e = Plan.me.e || {}, ahead = both && Object.keys(e).some(k => e[k] > (r.me.e[k] || 0)); Plan.take(r.me, both);
+    const e = Plan.me.e || {}, ahead = both && Object.keys(e).some(k => e[k] > (r.me.e[k] || 0)); Plan.take(r.me, both); Calendar.kit.expect(r.guess);
     if (!both || !picks.length) { const f = r.followed.filter(d => depts.includes(d)); if (f.length) { picks = f; store.set('prism-branches', picks); } } saved = new Set([...(both ? saved : []), ...r.stars.filter(c => byCode[c])]); store.set('prism-saved', [...saved]);
     editing = false; pane = 0; render(); const s = Plan.peek(Plan.me), app = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
     $('mvseg').hidden = true; frame.className = 'done'; frame.innerHTML = `<b class="n">${s.at != null ? s.at.toFixed(2) : esc(who(Plan.me))}</b>${s.at != null ? `<span>CGPA from ${s.n} course${s.n === 1 ? '' : 's'}</span>` : ''}`; anim(frame, {opacity: 0, transform: 'scale(.7)'}, BOUNCY);

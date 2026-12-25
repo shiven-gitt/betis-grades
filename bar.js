@@ -124,7 +124,7 @@ void main(){
 
   /* ---- painting page content the way the browser laid it out ---- */
   /* the pieces of a page that are drawn, each with everything inside it */
-  const PIECES = '.row,.item,h2,h3,h4,#done,.none,#snd,.nm,.pad,.foot,#sumbtn,#whoami,.ln,.ev.own,.secs button,.pickme,.days button,.quiet,#ics,.rq,.got,.pill.wide';
+  const PIECES = '.row,.item,h2,h3,h4,#done,.none,#snd,.nm,.pad,.foot,#sumbtn,#whoami,.ln,.ev.own,.secs button,.pickme,.days button,.quiet,#ics,.rq,.got,.pill.wide,.tc,.tdays span,.th,#tacts .pill';
   let epoch = 0; const cache = new WeakMap(), looks = new Map(), range = document.createRange(), fonts = new Map();
   const seen = c => c && c !== 'transparent' && !/^rgba\(\d+, \d+, \d+, 0\)$/.test(c) && !/\/ 0\)$/.test(c);
   function look(el, scope) {

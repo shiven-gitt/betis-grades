@@ -90,6 +90,13 @@ const Plan = (() => {
   function summer(y, on, bare) { const id = summerOf(y); if (!on) { if (id === 'PS') me.s.PS = {off: 1}; else delete me.s[id]; } else if (!ids().includes(id)) { if (id === 'PS' && !bare) delete me.s.PS; else me.s[id] = {r: []}; } save(); return id; }
   function put(s) { me.s[s.id] = {r: s.rows.map(x => x.k ? [x.c, x.u, x.g, x.k] : [x.c, x.u, x.g]), ...(s.sg != null ? {s: s.sg} : {}), ...(s.cg != null ? {c: s.cg} : {}), ...(s.cu != null ? {u: s.cu} : {})}; save(); }
 
+  /* a course joins a term: in place of "one or the other", else in an elective slot of its kind, else as one more */
+  function enrol(code, id = here(), at = -1) {
+    const s = sem(id), x = {c: code, u: units(code), g: null}, has = o => canon(o) === canon(code), either = s.rows.findIndex(r => r.c.includes('|') && r.c.split('|').some(has)), k = at >= 0 ? at : either >= 0 ? either : s.rows.findIndex(r => r.k && !r.c && suits(r.k, code));
+    if (k >= 0) s.rows[k] = x; else s.rows.push(x); put(s);
+  }
+  function drop(code, id = here()) { const s = sem(id), i = s.rows.findIndex(x => x.c && canon(x.c) === canon(code)); if (i >= 0) { s.rows.splice(i, 1); put(s); } }
+
   /* ---- sums ---- */
   const letter = x => x.g != null && x.g !== NC, counts = x => x.g != null ? x.g !== NC : !PLAIN.has(x.c), sum = (a, f) => a.reduce((n, x) => n + f(x), 0), load_ = s => sum(s.rows.filter(counts), x => x.u);
   const full = s => s.rows.some(counts) && s.rows.every(x => x.g != null || !counts(x));
@@ -175,6 +182,8 @@ const Plan = (() => {
   /* ---- finding a course; for an elective slot the right kind comes first ---- */
   const ofDegree = (d, c) => inside(elect(d), c.code) || PROJECT.exec(c.code)?.[1] === d;
   const fits = {h: c => HUEL.has(c.code), oh: c => HUEL.has(c.code), o: () => false, d: c => ofDegree(me.b[0], c), d1: c => ofDegree(me.b[0], c), d2: c => ofDegree(me.b[1], c)};
+  /* would this course do for a slot of that kind */
+  const suits = (k, c) => k === 'o' || k === 'oh' || !!fits[k]?.({code: c});
   /* can: only these courses. first: these before the others. With nothing typed and no kind asked for, the ones this student could still use */
   function find(q, kind, can, first) {
     const ok = kind === 'o' ? null : fits[kind], pool = () => [...courses, ...rest].filter(c => !can || can(c.code)), lead = c => first?.has(c.code) ? 0 : 1;
@@ -192,8 +201,6 @@ const Plan = (() => {
     return hit.filter(x => x[1] < 5 || !near).sort((a, b) => (ok ? !!ok(b[0]) - !!ok(a[0]) : 0) || a[1] - b[1] || lead(a[0]) - lead(b[0]) || a[0].code.localeCompare(b[0].code)).map(x => x[0]);
   }
 
-  return {POINTS, PLAIN, NC, load, loadTable, get table() { return table; }, /* codes that run this semester, if the timetable is this semester's */ get running() { const [y, h] = term(); return table && table.year === y && table.sem === h ? table.c : null; }, save, take, peek, read, join, ids, now, here, long, term, today, isSummer, yearOf, summerOf, span, school, summer, sem, put, tally, settle, full, counts, letter, units, name, real, info, find, label, order, twins, canon, degree,
-    /* would this course do for a slot of that kind */
-    suits: (k, c) => k === 'o' || k === 'oh' || !!fits[k]?.({code: c}),
+  return {POINTS, PLAIN, NC, load, loadTable, get table() { return table; }, /* codes that run this semester, if the timetable is this semester's */ get running() { const [y, h] = term(); return table && table.year === y && table.sem === h ? table.c : null; }, save, take, peek, read, join, ids, now, here, long, term, today, isSummer, yearOf, summerOf, span, school, summer, sem, put, tally, settle, full, counts, letter, units, name, real, info, find, label, order, twins, canon, degree, suits, enrol, drop,
     get minors() { return lib ? Object.keys(lib.minors) : []; }, get ran() { return sets.summer; }, once: c => !STATION.test(c) && !PROJECT.test(c) && !/thesis|seminar|project/i.test(info(c)?.name || ''), get me() { return mine(); }, get ready() { return !!lib; }};
 })();

@@ -13,6 +13,7 @@ Live site: https://shiven-gitt.github.io/betis-grades/
 - On this semester, and Fits my week: lists of what runs now, without whatever clashes with your classes and exams
 - Marks you still need for each grade, from the marks you have and the marks left
 - Use on another device: a code to scan, or a link, carries your details from phone to laptop and back
+- Timetable: your week at a glance, with your own lecture, tutorial and lab sections, saved as a picture or a wallpaper
 - Calendar: classes, exams, holidays and clashes this semester, with a file for your phone's calendar
 
 A static site with no build step: open `index.html` through any web server.
@@ -23,6 +24,8 @@ A static site with no build step: open `index.html` through any web server.
 | `plan.js` | Which courses belong to which semester, the SGPA and CGPA sums, and which requirement each elective meets |
 | `semester.js` | The CGPA screen |
 | `calendar.js` | The calendar screen |
+| `week.js` | The timetable: the week, choosing sections, adding and dropping courses |
+| `photo.js` | Draws the week as a picture, on the device, in WebGL and canvas |
 | `degree.js` | The degree screen: electives, minor and finance offshoot |
 | `pass.js` | Copies a student's details to another device. They travel inside the code or link itself, not through a server |
 | `qr.js` | Draws and reads QR codes: [qr](https://github.com/paulmillr/qr) 0.7.2 by Paul Miller, MIT license |

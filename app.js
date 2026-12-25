@@ -150,7 +150,7 @@ function panes() {
   if (tab === 'mine') return editing || !picks.length ? [{title: 'Branches', picker: true}]
     : [...picks.map(branch), ...(saved.size ? [{title: 'Saved', list: c => saved.has(c.code)}] : [])];
   if (tab === 'hum') return [{title: 'Humanities', d: 'HSS', list: c => HUEL.has(c.code) || c.dept === 'HSS' || c.dept === 'GS', group: c => HUEL.has(c.code) ? '' : 'Not on the official elective list'}];
-  if (tab === 'my') return [Semester, Calendar, Degree];
+  if (tab === 'my') return [Semester, Week, Calendar, Degree];
   if (tab === 'find') return [{title: 'Search', find: true, list: () => true}];
   if (dept === 'ALL') return [{title: 'All courses', list: () => true}];
   if (dept === 'RAM') return [{title: 'Ramesh', worst: true, list: () => true}];
@@ -215,7 +215,7 @@ function pour(n) {
 new IntersectionObserver(e => e[0].isIntersecting && pour(40), {rootMargin: '900px'}).observe($('more'));
 
 function render() {
-  const all = panes(); pane = clamp(pane, 0, all.length - 1);
+  const all = panes(); pane = clamp(pane, 0, all.length - 1); if (tab === 'my') store.set('prism-my', pane);
   const p = all[pane], b = $('body');
   if ($('strip').dataset.k !== all.map(x => x.title).join('|')) {
     $('strip').dataset.k = all.map(x => x.title).join('|');
@@ -312,7 +312,7 @@ function browse(k) {
   const d = k === 'h' || k === 'o' ? null : Plan.me.b[k === 'd2' ? 1 : 0], i = picks.indexOf(d); setSem('fit');
   return go(k === 'h' ? {tab: 'hum', pane: 0, dept: null, editing: false} : i >= 0 ? {tab: 'mine', pane: i, dept: null, editing: false} : {tab: 'all', pane: 0, dept: d && depts.includes(d) ? d : 'ALL', editing: false}, -1);
 }
-const toTab = t => { if (t === tab) { if (t === 'all' && dept) go({dept: null}, -1); else scrollTo({top: 0, behavior: 'smooth'}); return placePill(); } const d = Math.sign(ORDER.indexOf(t) - ORDER.indexOf(tab)); go({tab: t, pane: 0, dept: null, editing: false}, t === 'find' || tab === 'find' ? 0 : d); };
+const toTab = t => { const at = t === 'my' ? store.get('prism-my', 0) : 0; if (t === tab) { if (t === 'all' && dept) go({dept: null}, -1); else scrollTo({top: 0, behavior: 'smooth'}); return placePill(); } const d = Math.sign(ORDER.indexOf(t) - ORDER.indexOf(tab)); go({tab: t, pane: at, dept: null, editing: false}, t === 'find' || tab === 'find' ? 0 : d); };
 $('strip').addEventListener('click', e => { const i = [...$('strip').children].indexOf(e.target); if (i >= 0 && i !== pane) go({pane: i}, Math.sign(i - pane)); });
 $('small').addEventListener('click', e => { const b = e.target.closest('button'), i = b ? [...b.parentElement.children].indexOf(b) : -1; if (i < 0) return; if (tab === 'all' && dept) go({dept: null}, -1); else if (i !== pane) go({pane: i}, Math.sign(i - pane)); else scrollTo({top: 0, behavior: calm() ? 'auto' : 'smooth'}); });
 $('back').addEventListener('click', () => go({dept: null}, -1));
@@ -487,10 +487,8 @@ async function season(quiet) {
     + `<div class="acts">${t && id && !(at && at.g != null) ? `<button id="put" class="${at ? 'pill' : 'pill solid'}">${at ? 'Remove from' : 'Add to'} ${id}</button>` : ''}<button id="share" class="pill">Share</button></div>`;
   $('share').onclick = e => send(e.currentTarget, {title: c.name, url: HOME + '#c-' + c.code.replace(/\s+/g, '-')});
   if ($('put')) $('put').onclick = () => {
-    const s = Plan.sem(id), i = s.rows.findIndex(x => x.c && Plan.canon(x.c) === Plan.canon(own)); if (i >= 0) s.rows.splice(i, 1); else {
-      /* an elective slot of that kind is filled first */
-      const x = {c: code, u: Plan.units(code), g: null}, either = s.rows.findIndex(r => r.c.includes('|') && r.c.split('|').some(o => Plan.canon(o) === Plan.canon(code))), k = either >= 0 ? either : s.rows.findIndex(r => r.k && !r.c && Plan.suits(r.k, code)); k >= 0 ? s.rows[k] = x : s.rows.push(x); }
-    Plan.put(s); season(true).then(() => { anim($('now').querySelector('.says'), {opacity: 0, transform: 'translateY(10px)'}, BOUNCY); anim($('put'), {transform: 'scale(.9)'}, BOUNCY); }); const y = scrollY; render(); scrollTo(0, y); source = null;
+    if (at) Plan.drop(own, id); else Plan.enrol(code, id);
+    season(true).then(() => { anim($('now').querySelector('.says'), {opacity: 0, transform: 'translateY(10px)'}, BOUNCY); anim($('put'), {transform: 'scale(.9)'}, BOUNCY); }); const y = scrollY; render(); scrollTo(0, y); source = null;
   };
 }
 const dlg = $('dlg'), sheet = $('sheet'), app = $('app');
@@ -552,7 +550,7 @@ $('toavg').addEventListener('click', () => setMark(cur.sems[semIndex].avg ?? dom
 /* pull a sheet down to close it */
 function pullable(sheet, close, busy = () => false) {
   let held = null; const grab = sheet.querySelector('.grab'), settle = Spring(0, 420, 34, y => sheet.style.transform = y ? `translateY(${y}px)` : '');
-  const grabAt = (x, y, t) => { if (busy() || t.closest('#stage,input,.seg')) return; held = {x, y, dy: 0, on: false, ok: sheet.scrollTop <= 0 || !!t.closest('.grab'), ly: y, lt: performance.now(), v: 0}; };
+  const grabAt = (x, y, t) => { if (busy() || t.closest('#stage,input,.seg,.hold')) return; held = {x, y, dy: 0, on: false, ok: sheet.scrollTop <= 0 || !!t.closest('.grab'), ly: y, lt: performance.now(), v: 0}; };
   const dragTo = (x, y, e) => {
     if (!held?.ok) return; const dy = y - held.y; if (!held.on && dy > 8 && dy > Math.abs(x - held.x)) held.on = true; if (!held.on) return;
     e.cancelable && e.preventDefault(); const now = performance.now(); held.v = (y - held.ly) / Math.max(1, now - held.lt); held.ly = y; held.lt = now;
@@ -566,6 +564,23 @@ function pullable(sheet, close, busy = () => false) {
   grab.addEventListener('pointermove', e => e.pointerType === 'mouse' && dragTo(e.clientX, e.clientY, e)); grab.addEventListener('pointerup', e => e.pointerType === 'mouse' && letGo());
 }
 pullable(sheet, closeSheet, () => closing);
+/* a sheet for anything else: it springs up, pulls down to close, and calls gone() as it leaves */
+function Sheet(id, title, gone = () => {}) {
+  const box = document.createElement('dialog'); box.id = id; box.setAttribute('aria-labelledby', id + '-t'); box.innerHTML = `<div class="sheet"><div class="grab"><i></i></div><div class="mvh"><h2 id="${id}-t">${title}</h2><button class="ic glass" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="inside"></div></div>`; $('mv').after(box);
+  const own = box.firstElementChild, inside = own.lastElementChild; let going = false;
+  const clear = () => { going = false; box.classList.remove('closing'); own.getAnimations().forEach(a => a.cancel()); own.style.transform = ''; };
+  function open() {
+    const shut = !box.open; if (!shut && !going) return; clear(); Light.run(false); Figure.run(false); depth.go(1); if (!shut) return;
+    box.showModal(); document.activeElement?.blur(); own.scrollTop = 0; if (!calm()) own.animate([{transform: 'translateY(100%)'}, {transform: 'none'}], {duration: SMOOTH.duration, easing: SMOOTH.easing});
+  }
+  function close(y = 0) {
+    if (!box.open || going) return; going = true; box.classList.add('closing'); depth.go(0); Light.run(true); Figure.run(true); gone();
+    const end = () => { if (!going) return; clear(); box.close(); fresh(); }; if (calm()) return end();
+    own.animate([{transform: `translateY(${y}px)`}, {transform: 'translateY(105%)'}], {duration: 250, easing: 'cubic-bezier(.4,0,.8,.6)', fill: 'forwards'}).onfinish = end; setTimeout(end, 400);
+  }
+  box.querySelector('.mvh button').addEventListener('click', () => close()); box.addEventListener('cancel', e => { e.preventDefault(); close(); }); box.addEventListener('click', e => e.target === box && close()); pullable(own, close, () => going);
+  return {box, sheet: own, inside, title: box.querySelector('h2'), open, close};
+}
 
 /* ---- theme ripples out of its button ---- */
 const theme = store.get('prism-theme', null); if (theme) document.documentElement.dataset.theme = theme;

@@ -13,10 +13,10 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <style>
 /* Spectrum light on pure black or white; glass is the only material; the grade letter is the one big object. */
-:root{--air:0px;--top:calc(env(safe-area-inset-top,0px) + var(--air));--head:calc(var(--top) + 52px);--tall:min(94dvh,calc(100dvh - var(--top) + 12px));--bg:#fff;--ink:#0c0c10;--soft:#63636e;--panel:rgba(255,255,255,.66);--line:rgba(0,0,0,.09);--glass:rgba(255,255,255,.56);--solid:rgba(250,250,252,.93);--sheet:#fafafc;--clear:rgba(255,255,255,.2);--lit:1.06;--rim:#fff;--edge:rgba(0,0,0,.1);--shade:0 10px 30px rgba(0,0,0,.13);
+:root{--air:0px;--top:calc(env(safe-area-inset-top,0px) + var(--air));--head:calc(var(--top) + 52px);--tall:min(94dvh,calc(100dvh - var(--top) + 12px));--bg:#fff;--ink:#0c0c10;--soft:#63636e;--panel:rgba(255,255,255,.66);--line:rgba(0,0,0,.09);--glass:rgba(255,255,255,.56);--solid:rgba(250,250,252,.93);--sheet:#fafafc;--clear:rgba(255,255,255,.2);--lit:1.06;--rim:#fff;--edge:rgba(0,0,0,.1);--well:var(--glass);--dim:.38;--tab:var(--soft);--halo:0 0 14px rgba(255,255,255,.7);--shade:0 10px 30px rgba(0,0,0,.13);
 --g0:#7a5cf5;--g1:#3d7bf7;--g2:#12a5cf;--g3:#17b37a;--g4:#8dba22;--g5:#e8ae10;--g6:#f47a1f;--g7:#ec405a;--nc:#8a8a97;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--ink:#fff;--soft:#a2a2ae;--panel:rgba(30,30,36,.56);--line:rgba(255,255,255,.1);--glass:rgba(70,70,82,.34);--solid:rgba(18,18,22,.94);--sheet:#121216;--clear:rgba(120,120,140,.12);--lit:.86;--rim:rgba(255,255,255,.34);--edge:rgba(255,255,255,.12);--shade:0 14px 38px rgba(0,0,0,.55);color-scheme:dark}}
-:root[data-theme=dark]{--bg:#000;--ink:#fff;--soft:#a2a2ae;--panel:rgba(30,30,36,.56);--line:rgba(255,255,255,.1);--glass:rgba(70,70,82,.34);--solid:rgba(18,18,22,.94);--sheet:#121216;--clear:rgba(120,120,140,.12);--lit:.86;--rim:rgba(255,255,255,.34);--edge:rgba(255,255,255,.12);--shade:0 14px 38px rgba(0,0,0,.55);color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--ink:#fff;--soft:#a2a2ae;--panel:rgba(30,30,36,.56);--line:rgba(255,255,255,.1);--glass:rgba(70,70,82,.34);--solid:rgba(18,18,22,.94);--sheet:#121216;--clear:rgba(120,120,140,.12);--lit:.86;--rim:rgba(255,255,255,.34);--edge:rgba(255,255,255,.12);--well:rgba(14,14,20,.5);--dim:.56;--tab:#c6c6d0;--halo:0 0 16px rgba(0,0,0,.6),0 0 3px rgba(0,0,0,.35);--shade:0 14px 38px rgba(0,0,0,.55);color-scheme:dark}}
+:root[data-theme=dark]{--bg:#000;--ink:#fff;--soft:#a2a2ae;--panel:rgba(30,30,36,.56);--line:rgba(255,255,255,.1);--glass:rgba(70,70,82,.34);--solid:rgba(18,18,22,.94);--sheet:#121216;--clear:rgba(120,120,140,.12);--lit:.86;--rim:rgba(255,255,255,.34);--edge:rgba(255,255,255,.12);--well:rgba(14,14,20,.5);--dim:.56;--tab:#c6c6d0;--halo:0 0 16px rgba(0,0,0,.6),0 0 3px rgba(0,0,0,.35);--shade:0 14px 38px rgba(0,0,0,.55);color-scheme:dark}
 /* iOS 26 lays a blur of its own over the top of an installed app, reaching about 30px past the clock: the header starts below it */
 @supports (animation-timeline:scroll()){:root{--air:min(env(safe-area-inset-top,0px),28px)}}
 html{overflow-x:clip}
@@ -31,12 +31,12 @@ button,input,select{font:inherit;color:inherit;border:0;background:none}button,s
 <style>/* in Safari the page cannot paint behind the clock, so the light eases out before that edge */
 @media (display-mode:browser) and (max-width:759px){#light{-webkit-mask:linear-gradient(transparent,rgba(0,0,0,.5) 60px,#000 130px);mask:linear-gradient(transparent,rgba(0,0,0,.5) 60px,#000 130px)}}</style>
 <script>window.REL={"art": "?v=9a877d05", "data": "?v=5101cc96", "sound": "?v=ca6b94c8", "more": "?v=aaee2537", "plan": "?v=dc1afd0e", "table": "?v=013f4098", "qr": "?v=c57d33fd"}</script>
-<script type="application/json" id="files">{"beti/dark/B.webp?v=9a877d05": "1dfae2d0", "beti/dark/eti.webp?v=9a877d05": "95c560d8", "beti/dark/glow.webp?v=9a877d05": "1bbdc4f7", "beti/dark/ink.webp?v=9a877d05": "3aa23202", "beti/dark/logo.webp?v=9a877d05": "194b1d07", "beti/dark/name.webp?v=9a877d05": "4679d1f0", "beti/dark/orb.webp?v=9a877d05": "c9766b3b", "beti/light/B.webp?v=9a877d05": "9aaac69c", "beti/light/eti.webp?v=9a877d05": "431950b6", "beti/light/glow.webp?v=9a877d05": "2f7b9165", "beti/light/ink.webp?v=9a877d05": "342e0a8b", "beti/light/logo.webp?v=9a877d05": "3195a90e", "beti/light/name.webp?v=9a877d05": "fac022b3", "beti/light/orb.webp?v=9a877d05": "c9766b3b", "plan.json?v=dc1afd0e": "dc1afd0e", "table.json?v=013f4098": "013f4098", "data.json?v=5101cc96": "5101cc96", "beti/hello.mp3?v=ca6b94c8": "ca6b94c8", "more.json?v=aaee2537": "aaee2537", "qr.js?v=c57d33fd": "c57d33fd", "glass.js?v=35b8a5fe": "35b8a5fe", "bar.js?v=9d753de8": "9d753de8", "intro.js?v=5605d54d": "5605d54d", "plan.js?v=1caa61f4": "1caa61f4", "semester.js?v=323d3b95": "323d3b95", "calendar.js?v=efe84804": "efe84804", "week.js?v=d302b318": "d302b318", "photo.js?v=faa5e66f": "faa5e66f", "degree.js?v=9c0b12b9": "9c0b12b9", "app.js?v=37cc9be8": "37cc9be8", "pass.js?v=afe82695": "afe82695"}</script>
-<meta name="version" content="b150ef28">
+<script type="application/json" id="files">{"beti/dark/B.webp?v=9a877d05": "1dfae2d0", "beti/dark/eti.webp?v=9a877d05": "95c560d8", "beti/dark/glow.webp?v=9a877d05": "1bbdc4f7", "beti/dark/ink.webp?v=9a877d05": "3aa23202", "beti/dark/logo.webp?v=9a877d05": "194b1d07", "beti/dark/name.webp?v=9a877d05": "4679d1f0", "beti/dark/orb.webp?v=9a877d05": "c9766b3b", "beti/light/B.webp?v=9a877d05": "9aaac69c", "beti/light/eti.webp?v=9a877d05": "431950b6", "beti/light/glow.webp?v=9a877d05": "2f7b9165", "beti/light/ink.webp?v=9a877d05": "342e0a8b", "beti/light/logo.webp?v=9a877d05": "3195a90e", "beti/light/name.webp?v=9a877d05": "fac022b3", "beti/light/orb.webp?v=9a877d05": "c9766b3b", "plan.json?v=dc1afd0e": "dc1afd0e", "table.json?v=013f4098": "013f4098", "data.json?v=5101cc96": "5101cc96", "beti/hello.mp3?v=ca6b94c8": "ca6b94c8", "more.json?v=aaee2537": "aaee2537", "qr.js?v=c57d33fd": "c57d33fd", "glass.js?v=35b8a5fe": "35b8a5fe", "bar.js?v=1dd06d3a": "1dd06d3a", "intro.js?v=c338a590": "c338a590", "plan.js?v=1caa61f4": "1caa61f4", "semester.js?v=323d3b95": "323d3b95", "calendar.js?v=efe84804": "efe84804", "week.js?v=d302b318": "d302b318", "photo.js?v=faa5e66f": "faa5e66f", "degree.js?v=9c0b12b9": "9c0b12b9", "app.js?v=51431740": "51431740", "pass.js?v=afe82695": "afe82695"}</script>
+<meta name="version" content="a827bfc3">
 <script>/* The page opens from the saved copy at once. While it loads, sw.js asks the server for a newer release; if there is one,
    switch to it before the opening starts. Gives up quickly on a slow connection, and never interrupts someone who has begun. */
 (() => {
-  const mine = 'b150ef28', sw = navigator.serviceWorker; let left = 0;
+  const mine = 'a827bfc3', sw = navigator.serviceWorker; let left = 0;
   const check = () => new Promise(go => {
     if (!sw || !sw.controller) return go();
     let over = false, timer = setTimeout(end, 1200);
@@ -91,19 +91,20 @@ header.find #brand b,header.find #small{display:none}
 #words{flex:1;overflow:hidden;height:48px}
 #words,#small{-webkit-mask:linear-gradient(90deg,transparent,#000 var(--l,0px),#000 calc(100% - var(--r,0px)),transparent);mask:linear-gradient(90deg,transparent,#000 var(--l,0px),#000 calc(100% - var(--r,0px)),transparent)}
 #strip{display:inline-flex;gap:.43em;white-space:nowrap;font-size:calc(37px*var(--fit,1))}
-#strip button{font:760 1em/48px -apple-system,"SF Pro Display",BlinkMacSystemFont,Inter,sans-serif;letter-spacing:-.035em;opacity:.34;transition:opacity .3s}
+#strip button{font:760 1em/48px -apple-system,"SF Pro Display",BlinkMacSystemFont,Inter,sans-serif;letter-spacing:-.035em;opacity:var(--dim);transition:opacity .3s}
 #strip button[aria-selected=true]{opacity:1}
 .ic{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;transition:scale .35s cubic-bezier(.3,2,.5,1)}
 .ic:active{scale:.86}.ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #field{flex:1;display:flex;align-items:center;height:44px;margin-left:6px;border-radius:22px;padding:0 16px}
-#field input{flex:1;font-size:17px;height:42px;outline:0}
+#field input{flex:1;font-size:17px;height:42px;outline:0}#field{background:var(--well)}#field input::placeholder{color:var(--tab);opacity:1}dialog{--well:var(--glass);--tab:var(--soft)}
+input[type=search]::-webkit-search-cancel-button{filter:grayscale(1)}
 #tools{display:flex;justify-content:space-between;gap:8px;padding:2px 0 14px}
-.seg{position:relative;display:flex;border-radius:99px;padding:3px;background:var(--glass);border:1px solid var(--edge)}
+.seg{position:relative;display:flex;border-radius:99px;padding:3px;background:var(--well);border:1px solid var(--edge)}
 .seg em{position:absolute;top:3px;bottom:3px;left:3px;width:0;border-radius:99px;background:var(--solid);box-shadow:inset 0 1px 0 var(--rim),0 2px 9px rgba(0,0,0,.18);transition:transform var(--st,.4s) var(--sp,ease),width var(--st,.4s) var(--sp,ease)}
-.seg button{position:relative;padding:0 13px;height:38px;border-radius:99px;font-size:14px;font-weight:600;color:var(--soft);white-space:nowrap;transition:color .2s}
+.seg button{position:relative;padding:0 13px;height:38px;border-radius:99px;font-size:14px;font-weight:600;color:var(--tab);white-space:nowrap;transition:color .2s}
 .seg button[aria-selected=true]{color:var(--ink)}
 #tools{position:relative;z-index:9}#sort button{padding:0 clamp(8px,3.1vw,13px)}@media (max-width:384px){#sort button{padding:0 8px;font-size:13.5px}#tools #sem{padding:0 11px;font-size:13.5px}}@media (max-width:344px){#sort button{padding:0 6px;font-size:12.5px}#tools #sem{padding:0 9px;gap:3px;font-size:12.5px}}
-#sem{margin-left:auto;flex:none;display:flex;align-items:center;gap:5px;height:46px;padding:0 13px;border-radius:99px;font-size:14px;font-weight:600;white-space:nowrap;background:var(--glass);border:1px solid var(--edge);transition:scale .35s cubic-bezier(.3,2,.5,1)}#sem:active{scale:.92}
+#sem{margin-left:auto;flex:none;display:flex;align-items:center;gap:5px;height:46px;padding:0 13px;border-radius:99px;font-size:14px;font-weight:600;white-space:nowrap;background:var(--well);border:1px solid var(--edge);transition:scale .35s cubic-bezier(.3,2,.5,1)}#sem:active{scale:.92}
 #sem svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;transition:rotate .35s}#sem[aria-expanded=true] svg{rotate:180deg}
 #sem.on{background:var(--ink);color:var(--bg)}
 #menu{position:absolute;right:0;top:54px;width:216px;padding:6px;border-radius:28px;transform-origin:calc(100% - 44px) 0;background:var(--menu);--menu:color-mix(in srgb,var(--solid) 82%,transparent);-webkit-backdrop-filter:blur(30px) saturate(200%);backdrop-filter:blur(30px) saturate(200%)}
@@ -118,7 +119,7 @@ header.find #brand b,header.find #small{display:none}
 <div id="app">
 <header id="head" data-at="0"><span id="brand"><img data-g="name" alt="Beti" width="75" height="40"><b>'s Grades</b></span>
 <div id="small" aria-hidden="true"><div></div></div>
-<label id="field" class="glass" hidden><input id="q" type="search" enterkeyhint="search" placeholder="Course code or name" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Search courses"></label>
+<label id="field" class="glass" hidden><input id="q" type="search" enterkeyhint="search" placeholder="Code or name" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Search courses"></label>
 <button class="ic glass" id="edit" aria-label="Change branches" hidden><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button>
 <button class="glass" id="skip" hidden>Skip</button>
 <button class="ic glass" id="pair" aria-label="Use on another device" hidden><svg viewBox="0 0 24 24"><path d="M5 15.500V7.300A1.800 1.800 0 0 1 6.800 5.500h10.400A1.800 1.800 0 0 1 19 7.300v1M2.500 18.500h10"/><rect x="15" y="11" width="6.500" height="10" rx="1.700"/></svg></button>
@@ -150,7 +151,8 @@ h2{padding:12px 6px 0}h2 button{display:flex;align-items:center;gap:6px;height:4
 .mini{grid-column:1/-1;position:relative;display:flex;gap:2px;height:7px}
 .mini i{border-radius:3px;transform-origin:0 50%}
 .mini u{position:absolute;top:-4px;width:4px;height:15px;margin-left:-2px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
-.none{padding:44px 20px;text-align:center;color:var(--soft)}
+.none{padding:44px 20px;text-align:center;color:var(--tab)}
+#strip,.none,#tacts .quiet,.low>.quiet,#tlist h2,.tdays,.th{text-shadow:var(--halo)}
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));column-gap:48px;padding:2px 4px}
 .item{display:flex;align-items:center;gap:12px;min-height:54px;padding:6px 0;text-align:left;transform-origin:0 50%;text-shadow:0 0 16px var(--bg);transition:translate .4s cubic-bezier(.3,1.9,.5,1),opacity .3s}
 .item b{font:720 25px/1.12 -apple-system,"SF Pro Display",BlinkMacSystemFont,Inter,sans-serif;letter-spacing:-.032em}
@@ -220,7 +222,7 @@ h2{padding:12px 6px 0}h2 button{display:flex;align-items:center;gap:6px;height:4
 .tc{--tile:oklch(calc(.50 + var(--y)) .15 var(--h)/.80);--shine:oklch(calc(.72 + var(--y)) .13 var(--h)/.62);--word:#fff;--fall:oklch(calc(.52 + var(--y)) .17 var(--h)/.42);--rimA:rgba(255,255,255,.62);--rimB:rgba(255,255,255,.26)}
 @media (prefers-color-scheme:light){:root:not([data-theme=dark]) .tc{--tile:oklch(calc(.875 + var(--y)*.28) .085 var(--h)/.86);--shine:rgba(255,255,255,.62);--word:oklch(.33 .10 var(--h));--fall:oklch(.72 .12 var(--h)/.30);--rimA:#fff;--rimB:rgba(255,255,255,.75)}}
 :root[data-theme=light] .tc{--tile:oklch(calc(.875 + var(--y)*.28) .085 var(--h)/.86);--shine:rgba(255,255,255,.62);--word:oklch(.33 .10 var(--h));--fall:oklch(.72 .12 var(--h)/.30);--rimA:#fff;--rimB:rgba(255,255,255,.75)}
-.tdays{position:relative;z-index:1;display:grid;grid-template-columns:repeat(var(--n),1fr);margin-left:var(--x);height:30px;font-size:14px;font-weight:650;letter-spacing:-.01em;line-height:24px;text-align:center;color:var(--soft)}.tdays .now{color:var(--ink);font-weight:730}
+.tdays{position:relative;z-index:1;display:grid;grid-template-columns:repeat(var(--n),1fr);margin-left:var(--x);height:30px;font-size:14px;font-weight:650;letter-spacing:-.01em;line-height:24px;text-align:center;color:var(--tab)}.tdays .now{color:var(--ink);font-weight:730}
 .tbox{position:relative;margin-left:var(--x);height:calc(var(--r)*var(--rh))}.tbox>em{position:absolute;top:-34px;bottom:-5px;left:calc(var(--d)*100%/var(--n) - 1px);width:calc(100%/var(--n) + 2px);border-radius:18px;background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid var(--edge)}
 .tl{position:absolute;left:calc(var(--d)*100%/var(--n));width:calc(100%/var(--n));top:calc(var(--a)*var(--rh));height:1px;background:var(--line)}.th{position:absolute;right:100%;top:calc(var(--a)*var(--rh));width:var(--x);height:var(--rh);display:grid;place-items:center;font-size:12.5px;font-weight:650;color:var(--soft)}
 .tc,.tg{position:absolute;left:calc((var(--d) + var(--i)/var(--m))*100%/var(--n) + 1.5px);top:calc(var(--a)*var(--rh) + 2px);width:calc(100%/var(--n)/var(--m) - 3px);height:calc(var(--l)*var(--rh) - 3px);border-radius:min(13px,calc(var(--rh)*.28));text-align:left}
@@ -365,15 +367,15 @@ td:first-child{font-weight:750}td:last-child{color:var(--soft)}tr.at td{backgrou
 <div id="frame"></div><p id="mvp" aria-live="polite"></p><div id="mva"></div>
 </div></dialog>
 <script src="glass.js?v=35b8a5fe"></script>
-<script src="bar.js?v=9d753de8"></script>
-<script src="intro.js?v=5605d54d"></script>
+<script src="bar.js?v=1dd06d3a"></script>
+<script src="intro.js?v=c338a590"></script>
 <script src="plan.js?v=1caa61f4"></script>
 <script src="semester.js?v=323d3b95"></script>
 <script src="calendar.js?v=efe84804"></script>
 <script src="week.js?v=d302b318"></script>
 <script src="photo.js?v=faa5e66f"></script>
 <script src="degree.js?v=9c0b12b9"></script>
-<script src="app.js?v=37cc9be8"></script>
+<script src="app.js?v=51431740"></script>
 <script>/* keep the tab bar clear of the host badge */(()=>{const set=()=>{const f=document.querySelector("body>iframe,html>iframe,body>div>iframe"),r=f&&f.getBoundingClientRect(),n=document.getElementById("tabs").parentElement,on=r&&r.width>40&&r.height>10&&r.bottom>innerHeight-90&&r.left<innerWidth/2+200;document.documentElement.style.setProperty("--lift",on?Math.min(110,Math.max(62,innerHeight-r.top+8))+"px":"0px")};new MutationObserver(set).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});addEventListener("resize",set);addEventListener("load",()=>[300,1500,4000].forEach(t=>setTimeout(set,t)));set()})()</script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>setTimeout(()=>navigator.serviceWorker.register("sw.js"),6000))</script>
 <script src="pass.js?v=afe82695"></script>

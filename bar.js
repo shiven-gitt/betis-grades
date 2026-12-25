@@ -29,7 +29,7 @@ float hi(float d,vec2 n,float w){float a=dot(n,L);return (1.-smoothstep(w*.25,w,
 `;
   /* pass 1: the page, the glass body over it, and the printed labels */
   const BODY = HEAD + `
-uniform sampler2D page,ink;uniform float fs;
+uniform sampler2D page,ink;uniform float fs,ba;
 vec3 raw(vec2 q){return textureLod(page,q/S,0.).rgb;}
 vec3 soft(vec2 q,float r){
   vec2 uv=q/S,e=r/S;float l=log2(max(r*K*.85,1.));
@@ -70,7 +70,7 @@ void main(){
     /* labels: a soft shade of the page behind them, then the print */
     vec3 pr=dk>.5?vec3(1):vec3(.045,.045,.06);
     g=mix(g,dk>.5?vec3(.02,.02,.028):vec3(1),halo*(dk>.5?.68:.70)*(1.-cs));
-    float near=1.-smoothstep(-10.,6.,box(p,bub));
+    float near=(1.-smoothstep(-10.,6.,box(p,bub)))*ba;
     g=mix(g,mix(pr,1.-pr,cs),textureLod(ink,p/S,0.).a*mix(.80,1.,max(near,cs)));
     c=mix(c,g,clamp(.5-d*P,0.,1.));
   }
@@ -211,7 +211,7 @@ void main(){
   const pill = {l: 0, w: 90, up: 1, q: 1, on: 1, a: 1}, touch = {x: 0, y: 0, on: 0, v: 0, r: 24}, push = {v: 0, x: 0, to: 0}, light = {a: -2.15, to: -2.15, tx: 0, ty: 0}, sel = {v: 0, to: 0};
   /* The labels are printed on this canvas, so at rest one of its pixels is one pixel of the screen, on the same grid: at 150 percent
      scaling half a pixel of drift is enough to smear them. While the bar is shrinking or growing it keeps the size it has. */
-  let nom = null, F = 0, D = 0, lite = false, light_ = false, tries = 0, wide = 0;
+  let nom = null, F = 0, D = 0, lite = false, light_ = false, tries = 0, wide = 0, was = 0, steady = 0;
   function fit(s, soft) {
     D = devicePixelRatio || 1; if (!nom) { cv.style.width = cv.style.height = ''; const c = getComputedStyle(cv); nom = {w: parseFloat(c.width), h: parseFloat(c.height)}; }
     const f = Math.min(D, 4) * s, n = Math.round(nom.w * f), m = Math.round(nom.h * f); cv.style.width = n / f + 'px'; cv.style.height = m / f + 'px'; cv.style.translate = '0 0';
@@ -241,8 +241,10 @@ void main(){
     raf = 0; if (!live || document.hidden) return;
     const gap = now - last, dt = Math.min(.05, gap / 1000); last = now;
     if (!cv.offsetWidth) return; if (!W || D !== (devicePixelRatio || 1)) fit(+nav.style.scale || 1); else if (lite && !light_ && (now < until - 60 || touch.on)) fit(S0, true);
-    const rect = cv.getBoundingClientRect(); if (rect.top > innerHeight + 40) return;
-    const t0 = performance.now(), s = scaleOf(rect), calm = still(); measure(rect, s);
+    let rect = cv.getBoundingClientRect(), s = scaleOf(rect); if (rect.top > innerHeight + 40) return;
+    /* shrunk or grown and done with it: sharp again at the new size, even while other things still move */
+    steady = Math.abs(s - was) < .0005 ? steady + 1 : 0; was = s; if (steady === 3 && Math.abs(s - S0) > .0005) { fit(s, light_); rect = cv.getBoundingClientRect(); s = scaleOf(rect); }
+    const t0 = performance.now(), calm = still(); measure(rect, s);
     /* the light swings as you scroll, tilt or reach for the bar, and settles when you stop */
     light.to = -2.15 + (calm ? 0 : .75 * Math.sin(scrollY / 260)); const lx = Math.cos(light.to) + light.tx, ly = Math.sin(light.to) + light.ty, aim = Math.atan2(ly, lx); let da = ((aim - light.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI; light.a += da * (calm ? 1 : 1 - Math.exp(-5 * dt));
     const more = [ease(sel, 14, dt), Math.abs(da) > .004, (touch.v += (touch.on - touch.v) * (1 - Math.exp(-(touch.on ? 16 : 5) * dt))) > .004 && touch.v < .996]; touch.r += ((touch.on ? 78 : 130) - touch.r) * (1 - Math.exp(-6 * dt)); pill.a += (pill.on - pill.a) * (1 - Math.exp(-16 * dt)); more.push(Math.abs(pill.on - pill.a) > .004);

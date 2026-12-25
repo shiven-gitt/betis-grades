@@ -88,13 +88,13 @@ const Intro = (() => {
     });
     await Promise.all([settled(), window.fresh]);   /* fresh: the website's check for a newer release */
     if (still()) { box.classList.add('rest'); Sound.follow(() => END / 1000 - .01); setTimeout(() => Sound.hush(.7), 700); setTimeout(gone, 1100); return; }
-    let waited = false; const born = performance.now();
+    let waited = false;
     const S = Math.min(1.75, 1.5 * 390 / Math.min(innerWidth, 440) * Math.min(1, innerWidth / 390)), at = (x, y, sx, sy = sx) => `translate(${((x + 11) * u).toFixed(2)}px,${((226 - y) * u).toFixed(2)}px) scale(${sx.toFixed(4)},${sy.toFixed(4)})`;
     const near = `translate(${W / 2 - 147 * u * S}px,${H / 2 - 155 * u * S}px) scale(${S})`, ripple = (ms, x, y) => setTimeout(() => { if (!box.isConnected) return; const r = word.getBoundingClientRect(); Light.drop(r.left + (x + 45) * u, r.top + (260 - y) * u); }, ms);
     if (Sound.held && ignored() < 2) {
       cam.style.transform = near; orb.style.transform = at(PATH.keys[0][1], PATH.keys[0][2], 1);
       waited = true; await wait(() => { const r = $$('.logo').getBoundingClientRect(); Light.drop(r.left + r.width / 2, r.top + r.height * .6); });
-      cam.style.transform = orb.style.transform = ''; if (resized > born) { gone(); return; }
+      cam.style.transform = orb.style.transform = ''; if (word.offsetWidth !== W) { gone(); return; }   /* the writing was cut for the old size */
     }
     const all = [], add = (el, frames, o) => { const a = el.animate(frames, {fill: 'both', ...o}); all.push(a); return a; };
     const spring = (a, k, w) => Array.from({length: 49}, (_, i) => 1 - a * Math.exp(-k * i / 60) * Math.cos(w * i / 60));

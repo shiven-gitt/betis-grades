@@ -76,9 +76,16 @@ function load(rows) {
   depts = [...new Set(courses.map(c => c.dept))].sort();
   picks = picks.filter(d => depts.includes(d));
   terms = [...new Set(courses.flatMap(c => c.sems.map(s => s.year + '|' + s.term)))].sort().reverse();
-  $('menu').innerHTML = ['', ...terms].map(k => `<button role="option" data-k="${esc(k)}">${k ? esc(k.split('|')[0].replace(/-20/, '-')) + ' ' + TERMS[k.split('|')[1]] : 'Latest'}<svg viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></button>`).join('');
+  $('menu').innerHTML = ['', ...terms, 'on', 'fit'].map(k => `<button role="option" data-k="${esc(k)}"${k === 'on' ? ' class="cut"' : ''}>${k === 'on' ? 'On this semester' : k === 'fit' ? 'Fits my week' : k ? esc(k.split('|')[0].replace(/-20/, '-')) + ' ' + TERMS[k.split('|')[1]] : 'Latest'}<svg viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></button>`).join('');
   setSem(sem);
 }
+/* a course that runs this semester but was never graded here, in the shape of the others */
+const shells = {}, courseOf = code => byCode[code] || byCode[code + '-1'] || (shells[code] ??= (() => {
+  const o = Plan.info(code) || {}, twin = Plan.twins(code).map(k => byCode[k]).find(Boolean), [d, r = ''] = code.split(' '), m = r.match(/([A-Z])(\d)/) || [], name = o.name || twin?.name || code;
+  return {code, name, credits: o.credits ?? twin?.credits, needs: twin?.needs, dept: d, letter: m[1], level: +m[2], find: lookup(code, name, NAMES[d] || ''), sems: twin?.sems || [], bare: !twin};
+})());
+/* the two choices under the semesters: what runs now, and what of it fits this student's week */
+const LIVE = {on: 'On now', fit: 'Fits me'};
 const hue = d => 292 - depts.indexOf(d) / Math.max(1, depts.length - 1) * 272;
 const gradeFor = (s, m) => m == null ? -1 : s.grades.findIndex(g => g && g[0] != null && m >= g[0]);
 /* Ramesh: a full set of cutoffs, and scoring the class average still gets you a C- or worse */
@@ -151,12 +158,15 @@ function panes() {
   return dept ? [branch(dept)] : [{title: 'Explore', index: true}];
 }
 function items(p) {
-  const hits = p.find ? seek($('q').value) : null, how = p.worst ? 'avg' : sorts[tab], out = [];
-  for (const c of courses) {
-    if (!p.list(c) || (hits && !hits.has(c))) continue;
-    const s = sem ? c.sems.find(s => s.year + '|' + s.term === sem) : c.sems[0]; if (!s || (p.worst && !ramesh(s))) continue;
-    const a = s.grades[0]?.[0], gap = a != null && s.avg != null ? a - s.avg : null, at = gradeFor(s, s.avg);
-    out.push({c, s, gap, at, r: p.worst ? -(at < 0 ? 99 : at) : how === 'easy' ? gap ?? 1e9 : how === 'avg' ? (at < 0 ? 99 : at) : 0});
+  const live = LIVE[sem] && Plan.running, pool = live ? [...new Set(Object.keys(live).map(courseOf))] : courses, hits = p.find ? seek($('q').value, pool) : null, how = p.worst ? 'avg' : sorts[tab], out = [];
+  /* what is behind this student or being taken now is not on offer */
+  const block = live && Plan.me.y ? Calendar.guard() : null, facts = live && Calendar.facts(), all = sem === 'fit' && block ? Plan.degree().all : null, had = c => { const t = all.get(Plan.canon(c.code.replace(/-1$/, ''))); return t && (t.st === 'done' || t.st === 'now'); };
+  for (const c of pool) {
+    if (!p.list(c) || (hits && !hits.has(c)) || (all && had(c))) continue;
+    const s = sem && !live ? c.sems.find(s => s.year + '|' + s.term === sem) : c.sems[0]; if ((!s && !live) || (p.worst && !(s && ramesh(s)))) continue;
+    const code = c.code.replace(/-1$/, ''), no = block?.(code); if (all && (no || / U\d/.test(code) !== Plan.me.y > 2025)) continue; const about = live && facts(code);
+    const a = s?.grades[0]?.[0], gap = a != null && s.avg != null ? a - s.avg : null, at = s ? gradeFor(s, s.avg) : -1;
+    out.push({c, s, gap, at, no, when: about?.brief, r: p.worst ? -(at < 0 ? 99 : at) : how === 'easy' ? gap ?? 1e9 : how === 'avg' ? (at < 0 ? 99 : at) : 0});
   }
   const g = p.group || (how === 'code' && (p.d || dept) ? x => LEVEL(x) : () => '');
   const order = ['', 'Core', 'Electives', 'First year', '100 level', '200 level', '300 level', '400 level', 'Higher degree', 'Other'];
@@ -183,10 +193,10 @@ function needLine(c) {
   const all = a => list(a, 'and', a.some(x => / or /.test(x)) ? ',' : '');
   return 'Needs ' + (before.length ? all(before) + (along.length ? ' first, and ' : '') : '') + (along.length ? all(along) + ' before or in the same semester' : '');
 }
-function row({c, s, gap, at}) {
-  const d = domain(s), bars = segments(s, d).reverse().filter(x => x.width > 0), how = dept === 'RAM' && tab === 'all' ? 'avg' : sorts[tab];
+function row({c, s, gap, at, no, when}) {
+  s ||= {grades: [], avg: null}; const d = domain(s), bars = segments(s, d).reverse().filter(x => x.width > 0), how = dept === 'RAM' && tab === 'all' ? 'avg' : sorts[tab];
   const v = how === 'easy' ? '<span></span>' + val(gap == null ? '–' : (gap > 0 ? '+' : '') + fmt(gap), 'to A') : how === 'avg' ? '<span></span>' + val(at < 0 ? '–' : G[at], 'at avg', COL[at]) : val(s.avg == null ? '–' : Math.round(s.avg), 'avg') + val(fmt(s.grades[0]?.[0]), 'A');
-  return `<button class="row" data-code="${esc(c.code)}"><span><small>${esc(c.code)}${cred(c)}${ramesh(s) ? RAM : ''}</small><b>${esc(c.name)}</b></span>${v}${bars.length ? `<span class="mini">${bars.map(x => `<i style="flex:${x.width} 1 0;background:${COL[x.i]}"></i>`).join('')}${s.avg != null ? `<u style="left:${pct(s.avg, d)}%"></u>` : ''}</span>` : ''}</button>`;
+  return `<button class="row" data-code="${esc(c.code)}"><span><small>${esc(c.code)}${cred(c)}${when ? `<i class="cr">${when}</i>` : ''}${ramesh(s) ? RAM : ''}</small><b>${esc(c.name)}</b>${no ? `<small class="bad">${esc(no)}</small>` : ''}</span>${v}${bars.length ? `<span class="mini">${bars.map(x => `<i style="flex:${x.width} 1 0;background:${COL[x.i]}"></i>`).join('')}${s.avg != null ? `<u style="left:${pct(s.avg, d)}%"></u>` : ''}</span>` : ''}</button>`;
 }
 const item = (d, press) => `<button class="item" data-d="${d}" style="--h:${hue(d)}"${press == null ? '' : ` aria-pressed="${press}"`}><b>${esc(full(d))}</b><span>${esc(d)}</span>${press == null ? '' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5"/><path d="m7.500 12.500 3 3 6-6.500"/></svg>'}</button>`;
 const byName = (a, b) => full(a).localeCompare(full(b));
@@ -213,7 +223,7 @@ function render() {
     $('small').firstElementChild.innerHTML = all.map(x => `<button tabindex="-1">${tab === 'all' && dept ? '<svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>' : ''}${esc(x.title)}</button>`).join('');
   }
   for (const s of [$('strip'), $('small').firstElementChild]) [...s.children].forEach((x, i) => x.setAttribute('aria-selected', i === pane));
-  Pop.shut(); $('title').hidden = !!p.find; $('head').classList.toggle('find', !!p.find); $('field').hidden = !p.find; $('back').hidden = !(tab === 'all' && dept); $('edit').hidden = tab !== 'mine' || !!p.picker; $('skip').hidden = !p.picker || !!picks.length; $('tools').hidden = !p.list; $('sort').hidden = !!p.worst;
+  Pop.shut(); $('title').hidden = !!p.find; $('head').classList.toggle('find', !!p.find); $('field').hidden = !p.find; $('back').hidden = !(tab === 'all' && dept); $('edit').hidden = tab !== 'mine' || !!p.picker; $('pair').hidden = tab !== 'my' && !p.picker; $('skip').hidden = !p.picker || !!picks.length; $('tools').hidden = !p.list; $('sort').hidden = !!p.worst;
   slideWords();
   document.querySelectorAll('#sort button').forEach(x => x.setAttribute('aria-selected', x.dataset.s === sorts[tab])); thumb($('sort'));
   document.querySelectorAll('#tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.t === tab)); $('find').setAttribute('aria-selected', tab === 'find');
@@ -227,7 +237,8 @@ function render() {
     b.innerHTML = `<div class="list">${[['Y1', 'First year'], ['ALL', 'All courses'], ['RAM', 'Ramesh']].map(([d, n]) => `<button class="item" data-d="${d}"><b>${n}</b></button>`).join('')}${main.map(d => item(d)).join('')}</div><div class="list more" style="padding-top:18px">${rest.map(d => item(d)).join('')}</div>`;
   } else {
     queue = items(p);
-    if (!queue.length) b.innerHTML = p.find && $('q').value ? '<p class="none">Kya Ramesh search hai</p>' : '<p class="none">No courses found</p>';
+    if (sem === 'fit' && !Plan.me.y) { queue = []; b.innerHTML = '<div class="none"><p>This hides whatever clashes with your classes and exams. It needs your ID.</p><button class="pill" id="addid">Add ID</button></div>'; }
+    else if (!queue.length) b.innerHTML = LIVE[sem] ? `<p class="none">${p.find && $('q').value ? 'Nothing like that' : 'Nothing here'} ${sem === 'fit' ? 'fits your week' : 'runs this semester'}</p>` : p.find && $('q').value ? '<p class="none">Kya Ramesh search hai</p>' : '<p class="none">No courses found</p>';
     pour(40);
   }
 }
@@ -296,6 +307,11 @@ async function go(next, dir = 0) {
   if ('dept' in next) dept = next.dept; if ('pane' in next) pane = next.pane; if ('editing' in next) editing = next.editing;
   scrollTo(0, 0); $('body').style.translate = ''; render(); enter(dir * 90);
 }
+/* from the degree: the list an elective of that kind comes from, with only what fits this week */
+function browse(k) {
+  const d = k === 'h' || k === 'o' ? null : Plan.me.b[k === 'd2' ? 1 : 0], i = picks.indexOf(d); setSem('fit');
+  return go(k === 'h' ? {tab: 'hum', pane: 0, dept: null, editing: false} : i >= 0 ? {tab: 'mine', pane: i, dept: null, editing: false} : {tab: 'all', pane: 0, dept: d && depts.includes(d) ? d : 'ALL', editing: false}, -1);
+}
 const toTab = t => { if (t === tab) { if (t === 'all' && dept) go({dept: null}, -1); else scrollTo({top: 0, behavior: 'smooth'}); return placePill(); } const d = Math.sign(ORDER.indexOf(t) - ORDER.indexOf(tab)); go({tab: t, pane: 0, dept: null, editing: false}, t === 'find' || tab === 'find' ? 0 : d); };
 $('strip').addEventListener('click', e => { const i = [...$('strip').children].indexOf(e.target); if (i >= 0 && i !== pane) go({pane: i}, Math.sign(i - pane)); });
 $('small').addEventListener('click', e => { const b = e.target.closest('button'), i = b ? [...b.parentElement.children].indexOf(b) : -1; if (i < 0) return; if (tab === 'all' && dept) go({dept: null}, -1); else if (i !== pane) go({pane: i}, Math.sign(i - pane)); else scrollTo({top: 0, behavior: calm() ? 'auto' : 'smooth'}); });
@@ -306,14 +322,14 @@ $('q').addEventListener('input', () => { scrollTo(0, 0); render(); });
 $('sort').addEventListener('click', e => { const s = e.target.dataset.s; if (!s || s === sorts[tab]) return; sorts[tab] = s; store.set('prism-sorts', sorts); reorder(); });
 /* semester menu: springs out of its button */
 function setSem(k) {
-  sem = terms.includes(k) ? k : ''; const [y, t] = sem.split('|');
-  $('sem').classList.toggle('on', !!sem); $('sem').firstElementChild.textContent = sem ? `${y.slice(2, 4)}-${y.slice(-2)} S${t}` : 'Latest';
-  $('sem').setAttribute('aria-label', 'Semester: ' + (sem ? y + ' ' + TERMS[t] : 'latest'));
+  sem = terms.includes(k) || LIVE[k] ? k : ''; const [y, t] = sem.split('|');
+  $('sem').classList.toggle('on', !!sem); $('sem').firstElementChild.textContent = LIVE[sem] || (sem ? `${y.slice(2, 4)}-${y.slice(-2)} S${t}` : 'Latest');
+  $('sem').setAttribute('aria-label', 'Semester: ' + (LIVE[sem] || (sem ? y + ' ' + TERMS[t] : 'latest')));
   $('menu').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.k === sem));
 }
 function menu(open) {
   const m = $('menu'), was = $('sem').getAttribute('aria-expanded') === 'true'; if (open === was) return;
-  $('sem').setAttribute('aria-expanded', open); m.getAnimations().forEach(a => a.cancel());
+  $('sem').setAttribute('aria-expanded', open); m.getAnimations().forEach(a => a.cancel()); if (open) { const live = () => m.querySelectorAll('[data-k=on],[data-k=fit]').forEach(b => b.hidden = !!Plan.table && !Plan.running); live(); Plan.load(); Plan.loadTable().then(live); }
   if (open) {
     m.hidden = false; anim(m, {opacity: 0, transform: 'scale(.3,.12)'}, BOUNCY);
     [...m.children].forEach((b, i) => anim(b, {opacity: 0, transform: 'translateY(-18px)'}, BOUNCY, 40 + i * 32));
@@ -346,7 +362,7 @@ const Pop = (() => {
   addEventListener('scroll', shut, {passive: true}); document.addEventListener('pointerdown', e => { if (el && !e.target.closest('.pop') && !from.contains(e.target)) shut(); });
   return {open, shut};
 })();
-$('menu').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; menu(false); $('sem').focus({preventScroll: true}); if (b.dataset.k !== sem) { setSem(b.dataset.k); reorder(); } });
+$('menu').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; menu(false); $('sem').focus({preventScroll: true}); const k = b.dataset.k; if (k === sem) return; const show = () => { setSem(k); reorder(); }; if (LIVE[k] && !(Plan.ready && Plan.table)) Promise.all([Plan.load(), Plan.loadTable()]).then(show); else show(); });
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#menu,#sem')) menu(false); });
 addEventListener('scroll', () => menu(false), {passive: true});
 $('tools').addEventListener('keydown', e => {
@@ -365,7 +381,7 @@ $('body').addEventListener('click', e => {
     after.forEach((x, i) => { const y = was[i] - x.getBoundingClientRect().top; if (x !== box && y) anim(x, {opacity: 1, transform: `translateY(${clamp(y, -innerHeight, innerHeight)}px)`}, SMOOTH); });
     return pour(40);
   }
-  if (e.target.id === 'done') return go({editing: false, pane: 0}, 1);
+  if (e.target.id === 'done') return go({editing: false, pane: 0}, 1); if (e.target.id === 'addid') return toTab('my');
   const snd = e.target.closest('#snd'); if (snd) { Sound.set(!Sound.on); return snd.setAttribute('aria-checked', Sound.on); }
   if (!t) return;
   if (t.hasAttribute('aria-pressed')) {
@@ -418,14 +434,35 @@ $('bands').innerHTML = $('zoom').innerHTML = G.map((g, i) => `<div class="band" 
 let barW = 1, lensLift; const lensX = Spring(0, 330, 25, drawLens);
 function drawLens() { if (!lensX) return; const x = lensX.x, s = 1 + Math.min(Math.abs(lensX.v) / 2200, .32), k = lensLift ? lensLift.x : 1; $('lens').style.left = x + 'px'; $('zoom').style.left = 38 - x + 'px'; $('lens').style.transform = `scale(${k * s},${k / s})`; }
 lensLift = Spring(1, 400, 19, drawLens);
+/* marks so far and marks still to come in the open course: then everything reads as what is still needed */
+let have = null; const up = v => fmt(Math.ceil(v * 2 - 1e-6) / 2);
+const takes = m => { const x = m - have[0]; return x <= 0 ? 'already there' : x > have[1] ? 'out of reach' : `needs ${up(x)}`; };
 function setMark(m, typing, snap) {
   const s = cur.sems[semIndex], i = gradeFor(s, m), x = pct(m, dom); mark = m;
   if (snap) lensX.set(x / 100 * barW); else lensX.go(x / 100 * barW);
   Glyph.set(i, x / 100, snap); $('rg').textContent = i < 0 ? '–' : G[i]; $('rg').style.color = COL[i] || '';
   let next = ''; for (let j = (i < 0 ? 8 : i) - 1; j >= 0; j--) { const low = s.grades[j]?.[0]; if (low != null && low > m) { next = `${fmt(low - m)} to ${G[j]}`; break; } }
-  $('next').textContent = next; if (!typing) $('marks').value = fmt(m);
-  $('stage').setAttribute('aria-valuenow', fmt(m)); $('stage').setAttribute('aria-valuetext', `${fmt(m)} marks, ${i < 0 ? 'below every cutoff' : G[i]}`);
+  $('next').textContent = have ? takes(m) : next; if (!typing) $('marks').value = fmt(m);
+  $('stage').setAttribute('aria-valuenow', fmt(m)); $('stage').setAttribute('aria-valuetext', `${fmt(m)} marks, ${i < 0 ? 'below every cutoff' : G[i]}${have ? ', ' + takes(m) : ''}`);
 }
+/* the part of the bar that is still open stays lit */
+function reach(typing) {
+  const a = have && pct(have[0], dom), b = have && pct(have[0] + have[1], dom), r = $('reach'); r.hidden = !have; if (have) { r.children[0].style.width = a + '%'; r.children[1].style.width = 100 - b + '%'; }
+  if (!typing) { $('got').value = have ? fmt(have[0]) : ''; $('rest').value = have ? fmt(have[1]) : ''; }
+}
+function cutoffs() {
+  const s = cur.sems[semIndex], at = gradeFor(s, s.avg); $('tb').previousElementSibling.querySelector('th:last-child').textContent = have ? 'Needs' : 'From avg';
+  $('tb').innerHTML = G.map((g, j) => {
+    const v = s.grades[j]; if (!v || (v[0] == null && v[1] == null)) return ''; const d = v[0] != null && s.avg != null ? v[0] - s.avg : null, x = have && v[0] != null ? v[0] - have[0] : null;
+    const last = have ? x == null ? '–' : x <= 0 ? 'safe' : x > have[1] ? 'out of reach' : up(x) : d == null ? '–' : (d > 0 ? '+' : '') + fmt(d);
+    return `<tr class="${j === at && !have ? 'at' : ''}${x > have?.[1] ? ' gone' : ''}${have ? ' need' : ''}"><td class="n" style="color:${COL[j]}">${g}</td><td class="n">${fmt(v[0])}</td><td class="n">${fmt(v[1])}</td><td class="n">${last}</td></tr>`;
+  }).join('') || '<tr><td colspan="4">No cutoffs for this semester</td></tr>';
+}
+$('mine').addEventListener('input', () => {
+  const num = e => { const n = parseFloat(e.value.replace(',', '.')); return Number.isFinite(n) && n >= 0 && n < 1000 ? n : null; }, a = num($('got')), b = num($('rest')); have = a != null && b ? [a, b] : null;
+  const m = {...Plan.me.m}; if (have) m[cur.code] = have; else delete m[cur.code]; Plan.me.m = m; Plan.save(); reach(true); cutoffs(); setMark(have ? clamp(mark, a, a + b) : cur.sems[semIndex].avg ?? mark);
+});
+$('mine').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); }); $('mine').addEventListener('focusin', e => setTimeout(() => e.target.select?.(), 0));
 function showSem(i, snap) {
   semIndex = i; const s = cur.sems[i], at = gradeFor(s, s.avg), has = s.grades.some(g => g && g[0] != null);
   $('seg').querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-selected', j === i)); thumb($('seg'), snap);
@@ -434,8 +471,27 @@ function showSem(i, snap) {
   segments(s, dom).forEach(x => [$('bands'), $('zoom')].forEach(h => { const e = h.children[x.i]; e.style.left = x.left + '%'; e.style.width = x.width + '%'; e.textContent = x.width > 5.5 ? G[x.i] : ''; }));
   Glyph.cuts(s.grades.map(g => g && g[0] != null ? pct(g[0], dom) / 100 : -1));
   $('tick').hidden = $('toavg').hidden = s.avg == null; $('tick').style.left = clamp(pct(s.avg, dom), 7, 93) + '%'; $('tick').textContent = 'avg ' + fmt(s.avg);
-  if (has) setMark(s.avg ?? dom[0], false, snap);
-  $('tb').innerHTML = G.map((g, j) => { const v = s.grades[j]; if (!v || (v[0] == null && v[1] == null)) return ''; const d = v[0] != null && s.avg != null ? v[0] - s.avg : null; return `<tr class="${j === at ? 'at' : ''}"><td class="n" style="color:${COL[j]}">${g}</td><td class="n">${fmt(v[0])}</td><td class="n">${fmt(v[1])}</td><td class="n">${d == null ? '–' : (d > 0 ? '+' : '') + fmt(d)}</td></tr>`; }).join('') || '<tr><td colspan="4">No cutoffs for this semester</td></tr>';
+  reach(); if (has) setMark(have ? clamp(s.avg ?? dom[0], have[0], have[0] + have[1]) : s.avg ?? dom[0], false, snap); cutoffs();
+}
+/* ---- the course this semester: hours, papers, whether it fits, and the way into the student's own semester ---- */
+const HOME = /(^|\.)claude|usercontent|^$/.test(location.host) ? 'https://shiven-gitt.github.io/betis-grades/' : location.origin + location.pathname;
+const send = async (btn, data) => {
+  if (matchMedia('(pointer:coarse)').matches && navigator.share) { try { return await navigator.share(data); } catch (e) { if (e.name === 'AbortError') return; } }
+  const was = btn.textContent; try { await navigator.clipboard.writeText(data.url); btn.textContent = 'Link copied'; } catch { btn.textContent = 'Copying is off here'; } setTimeout(() => btn.isConnected && (btn.textContent = was), 1800);
+};
+async function season(quiet) {
+  const c = cur, box = $('now'); if (!quiet) box.innerHTML = ''; await Promise.all([Plan.load(), Plan.loadTable()]); if (cur !== c || !dlg.open) return; const own = c.code.replace(/-1$/, ''), run = Plan.running, code = run && Plan.twins(own).find(k => k in run), t = code && Calendar.about(code), id = Plan.me.y && Plan.here();
+  const at = id ? Plan.sem(id).rows.find(x => x.c && Plan.canon(x.c) === Plan.canon(own)) : null, no = t && id && !at ? Calendar.guard()(code) : null;
+  const line = x => x.all.length > 4 ? `<div><b class="n">${x.k}</b><span>${x.all.length} ${x.name.toLowerCase()} sections</span></div>` : x.all.map(s => `<div><b class="n">${esc(s.id)}</b><span>${s.when || 'Hours not fixed'}${s.who ? `<small>${esc(s.who)}</small>` : ''}</span></div>`).join('');
+  box.innerHTML = (t ? `<h3>This semester${code !== own ? `<small>as ${esc(code)}</small>` : ''}</h3><div class="hours">${t.sec.map(line).join('')}</div>${t.mid || t.comp ? `<p class="papers">${[t.mid && 'Midsem ' + t.mid, t.comp && 'Compre ' + t.comp].filter(Boolean).join('<br>')}</p>` : ''}${!id ? '' : at ? `<p class="says">In your ${id}</p>` : `<p class="says ${no ? 'bad' : 'good'}">${no ? esc(no) : 'Fits your week'}</p>`}` : run ? `<p class="papers">Not on this semester${Plan.ran.has(own) ? ', but it ran last summer' : ''}</p>` : '')
+    + `<div class="acts">${t && id && !(at && at.g != null) ? `<button id="put" class="${at ? 'pill' : 'pill solid'}">${at ? 'Remove from' : 'Add to'} ${id}</button>` : ''}<button id="share" class="pill">Share</button></div>`;
+  $('share').onclick = e => send(e.currentTarget, {title: c.name, url: HOME + '#c-' + c.code.replace(/\s+/g, '-')});
+  if ($('put')) $('put').onclick = () => {
+    const s = Plan.sem(id), i = s.rows.findIndex(x => x.c && Plan.canon(x.c) === Plan.canon(own)); if (i >= 0) s.rows.splice(i, 1); else {
+      /* an elective slot of that kind is filled first */
+      const x = {c: code, u: Plan.units(code), g: null}, either = s.rows.findIndex(r => r.c.includes('|') && r.c.split('|').some(o => Plan.canon(o) === Plan.canon(code))), k = either >= 0 ? either : s.rows.findIndex(r => r.k && !r.c && Plan.suits(r.k, code)); k >= 0 ? s.rows[k] = x : s.rows.push(x); }
+    Plan.put(s); season(true).then(() => { anim($('now').querySelector('.says'), {opacity: 0, transform: 'translateY(10px)'}, BOUNCY); anim($('put'), {transform: 'scale(.9)'}, BOUNCY); }); const y = scrollY; render(); scrollTo(0, y); source = null;
+  };
 }
 const dlg = $('dlg'), sheet = $('sheet'), app = $('app');
 const depth = Spring(0, 300, 32, p => { Bar.kick(90); if (p < .001) { app.style.transform = app.style.transformOrigin = $('nav').style.translate = ''; return; } app.style.transformOrigin = `50% ${scrollY + innerHeight * .4}px`; app.style.transform = `scale(${1 - p * .08})`; $('nav').style.translate = `0 ${p * 170}%`; });
@@ -444,13 +500,14 @@ const wide = () => ({transform: 'translateY(0px)', clipPath: `inset(0px 0px 0px 
 let closing = false, source = null, trail = [];
 /* way: 1 when following a prerequisite inside the open sheet, -1 when going back */
 function openCourse(code, el, way = 0) {
-  if (!byCode[code]) return; const inside = way && dlg.open && !closing; if (inside && way > 0) trail.push(cur.code); if (!inside) trail = [];
-  cur = byCode[code]; closing = false; $('need').innerHTML = needLine(cur); $('prev').hidden = !trail.length; $('prev').lastElementChild.textContent = byCode[trail.at(-1)]?.name || '';
+  if (!byCode[code] && !(Plan.ready && Plan.info(code))) return; const inside = way && dlg.open && !closing; if (inside && way > 0) trail.push(cur.code); if (!inside) trail = [];
+  cur = courseOf(code); closing = false; const known = cur.sems.length > 0; $('need').hidden = cur.bare; $('need').innerHTML = needLine(cur); have = Plan.me.m?.[cur.code] || null; $('prev').hidden = !trail.length; $('prev').lastElementChild.textContent = byCode[trail.at(-1)]?.name || '';
   $('dn').textContent = cur.name; $('dn').className = cur.name.length > 32 ? 'long' : ''; $('star').setAttribute('aria-pressed', saved.has(code));
   $('seg').innerHTML = '<em></em>' + cur.sems.map(s => `<button role="tab">${esc(s.year.replace(/-20/, '-'))} ${TERMS[s.term] || s.term}</button>`).join('');
-  $('seg').hidden = false; dlg.classList.remove('closing'); sheet.getAnimations().forEach(a => a.cancel()); sheet.style.transform = '';
+  $('seg').hidden = $('star').hidden = !known; $('tb').parentElement.hidden = !known; sheet.classList.toggle('bare', !known); dlg.classList.remove('closing'); sheet.getAnimations().forEach(a => a.cancel()); sheet.style.transform = '';
   if (!dlg.open) dlg.showModal(); sheet.scrollTop = 0; document.activeElement?.blur();
-  showSem(Math.max(0, sem ? cur.sems.findIndex(s => s.year + '|' + s.term === sem) : 0), !inside);
+  if (known) showSem(Math.max(0, sem ? cur.sems.findIndex(s => s.year + '|' + s.term === sem) : 0), !inside); else { $('play').hidden = true; $('dc').innerHTML = esc(cur.code) + cred(cur) + '<i class="cr">no grades here yet</i>'; }
+  season();
   Light.run(false); Figure.run(false); Glyph.show(!$('play').hidden); depth.go(1);
   try { history.replaceState(null, '', '#c-' + code.replace(/\s+/g, '-')); } catch {}
   if (calm()) return;
@@ -492,20 +549,23 @@ $('stage').addEventListener('pointermove', e => scrubbing && scrub({clientX: e.c
 $('stage').addEventListener('keydown', e => { const d = {ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1}[e.key]; if (d) { e.preventDefault(); setMark(clamp(Math.round(mark) + d, ...dom)); } });
 $('marks').addEventListener('input', e => e.target.value !== '' && setMark(+e.target.value, true));
 $('toavg').addEventListener('click', () => setMark(cur.sems[semIndex].avg ?? dom[0]));
-/* pull the sheet down to close */
-let held = null; const settle = Spring(0, 420, 34, y => sheet.style.transform = y ? `translateY(${y}px)` : '');
-const grabAt = (x, y, t) => { if (closing || t.closest('#stage,input,#seg')) return; held = {x, y, dy: 0, on: false, ok: sheet.scrollTop <= 0 || !!t.closest('#grab'), ly: y, lt: performance.now(), v: 0}; };
-const dragTo = (x, y, e) => {
-  if (!held?.ok) return; const dy = y - held.y; if (!held.on && dy > 8 && dy > Math.abs(x - held.x)) held.on = true; if (!held.on) return;
-  e.cancelable && e.preventDefault(); const now = performance.now(); held.v = (y - held.ly) / Math.max(1, now - held.lt); held.ly = y; held.lt = now;
-  held.dy = dy > 0 ? dy : dy * .12; settle.set(held.dy); depth.set(clamp(1 - held.dy / sheet.offsetHeight, 0, 1));
-};
-const letGo = () => { const h = held; held = null; if (!h?.on) return; if (h.dy > 140 || h.v > .6) closeSheet(h.dy); else { settle.v = h.v * 1000; settle.go(0); depth.go(1); } };
-sheet.addEventListener('touchstart', e => grabAt(e.touches[0].clientX, e.touches[0].clientY, e.target), {passive: true});
-sheet.addEventListener('touchmove', e => dragTo(e.touches[0].clientX, e.touches[0].clientY, e), {passive: false});
-sheet.addEventListener('touchend', letGo); sheet.addEventListener('touchcancel', letGo);
-$('grab').addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') { grabAt(e.clientX, e.clientY, e.target); $('grab').setPointerCapture(e.pointerId); } });
-$('grab').addEventListener('pointermove', e => e.pointerType === 'mouse' && dragTo(e.clientX, e.clientY, e)); $('grab').addEventListener('pointerup', e => e.pointerType === 'mouse' && letGo());
+/* pull a sheet down to close it */
+function pullable(sheet, close, busy = () => false) {
+  let held = null; const grab = sheet.querySelector('.grab'), settle = Spring(0, 420, 34, y => sheet.style.transform = y ? `translateY(${y}px)` : '');
+  const grabAt = (x, y, t) => { if (busy() || t.closest('#stage,input,.seg')) return; held = {x, y, dy: 0, on: false, ok: sheet.scrollTop <= 0 || !!t.closest('.grab'), ly: y, lt: performance.now(), v: 0}; };
+  const dragTo = (x, y, e) => {
+    if (!held?.ok) return; const dy = y - held.y; if (!held.on && dy > 8 && dy > Math.abs(x - held.x)) held.on = true; if (!held.on) return;
+    e.cancelable && e.preventDefault(); const now = performance.now(); held.v = (y - held.ly) / Math.max(1, now - held.lt); held.ly = y; held.lt = now;
+    held.dy = dy > 0 ? dy : dy * .12; settle.set(held.dy); depth.set(clamp(1 - held.dy / sheet.offsetHeight, 0, 1));
+  };
+  const letGo = () => { const h = held; held = null; if (!h?.on) return; if (h.dy > 140 || h.v > .6) close(h.dy); else { settle.v = h.v * 1000; settle.go(0); depth.go(1); } };
+  sheet.addEventListener('touchstart', e => grabAt(e.touches[0].clientX, e.touches[0].clientY, e.target), {passive: true});
+  sheet.addEventListener('touchmove', e => dragTo(e.touches[0].clientX, e.touches[0].clientY, e), {passive: false});
+  sheet.addEventListener('touchend', letGo); sheet.addEventListener('touchcancel', letGo);
+  grab.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') { grabAt(e.clientX, e.clientY, e.target); grab.setPointerCapture(e.pointerId); } });
+  grab.addEventListener('pointermove', e => e.pointerType === 'mouse' && dragTo(e.clientX, e.clientY, e)); grab.addEventListener('pointerup', e => e.pointerType === 'mouse' && letGo());
+}
+pullable(sheet, closeSheet, () => closing);
 
 /* ---- theme ripples out of its button ---- */
 const theme = store.get('prism-theme', null); if (theme) document.documentElement.dataset.theme = theme;
@@ -516,8 +576,14 @@ $('theme').addEventListener('click', () => {
   document.startViewTransition(() => { flip(); return new Promise(r => setTimeout(r, 60)); }).ready.then(() => document.documentElement.animate({clipPath: [`circle(0px ${at})`, `circle(${Math.hypot(innerWidth, innerHeight)}px ${at})`]}, {duration: 650, easing: 'cubic-bezier(.3,.7,.2,1)', pseudoElement: '::view-transition-new(root)'})).catch(() => {});
 });
 document.head.insertAdjacentHTML('beforeend', '<style>::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}</style>');
-let rw = innerWidth; addEventListener('resize', () => { if (innerWidth === rw) return; rw = innerWidth; placed = false; placePill(); thumb($('sort'), true); slideWords(); if (dlg.open) showSem(semIndex, true); });
+let rw = innerWidth; addEventListener('resize', () => { if (innerWidth === rw) return; rw = innerWidth; placed = false; placePill(); thumb($('sort'), true); slideWords(); if (dlg.open && cur.sems.length) showSem(semIndex, true); });
 
+/* a link can open one course, or carry the details of another device */
+async function follow() {
+  const h = location.hash.match(/^#(c|d)[-=](.+)$/); if (!h) return; if (h[1] === 'd') { try { history.replaceState(null, '', location.pathname + location.search); } catch {} return Pass.receive(h[2]); }
+  const own = courses.find(c => c.code.replace(/\s+/g, '-') === h[2])?.code, code = own || h[2].replace('-', ' '); if (!own) await Plan.load(); if (!(dlg.open && cur?.code === code)) openCourse(code);
+}
+addEventListener('hashchange', follow);
 /* keep the view across a republish */
 window.claude?.hot?.snapshot?.(() => ({tab, pane, dept, sem, q: $('q').value, open: dlg.open ? cur.code : null}));
 async function start(kept) {
@@ -529,8 +595,7 @@ async function start(kept) {
   placePill(); render();
   if (kept.tab) Intro.cut();
   else await Intro.play(at => [$('head'), $('title'), $('tools'), ...[...$('body').children].slice(0, 4)].filter(x => !x.hidden).map((x, i) => x === $('title') ? anim(x, {opacity: 0, transform: 'translateY(14px)'}, SNAPPY, at + 300) /* once the logo has flown past */ : anim(x, {opacity: 0, transform: 'translateY(46px)'}, BOUNCY, at + i * 65)).concat(anim($('nav'), {opacity: 0, transform: 'translateY(130px)'}, BOUNCY, at + 160)));
-  const h = location.hash.match(/^#c-(.+)$/), code = kept.open || (h && courses.find(c => c.code.replace(/\s+/g, '-') === h[1])?.code);
-  if (code) openCourse(code);
+  if (kept.open) openCourse(kept.open); else follow();
   setTimeout(() => { Glyph.warm(); setTimeout(() => { Figure.warm(); Plan.load(); }, 1500); }, 1200);
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);

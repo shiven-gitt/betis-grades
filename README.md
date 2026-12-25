@@ -10,6 +10,9 @@ Live site: https://shiven-gitt.github.io/betis-grades/
 - Drag through the marks to see the grade each one would have earned
 - CGPA, semester by semester: a BITS ID fills in the courses of every semester (kept on your device), with summer terms, repeated courses and NC
 - Degree: humanities, discipline and open electives done and left, for single and dual degrees, plus a minor and the finance offshoot
+- On this semester, and Fits my week: lists of what runs now, without whatever clashes with your classes and exams
+- Marks you still need for each grade, from the marks you have and the marks left
+- Use on another device: a code to scan, or a link, carries your details from phone to laptop and back
 - Calendar: classes, exams, holidays and clashes this semester, with a file for your phone's calendar
 
 A static site with no build step: open `index.html` through any web server.
@@ -21,6 +24,8 @@ A static site with no build step: open `index.html` through any web server.
 | `semester.js` | The CGPA screen |
 | `calendar.js` | The calendar screen |
 | `degree.js` | The degree screen: electives, minor and finance offshoot |
+| `pass.js` | Copies a student's details to another device. They travel inside the code or link itself, not through a server |
+| `qr.js` | Draws and reads QR codes: [qr](https://github.com/paulmillr/qr) 0.7.2 by Paul Miller, MIT license |
 | `glass.js` | WebGL background light and glass grade letters |
 | `bar.js` | The liquid glass tab bar |
 | `intro.js` | The opening animation |

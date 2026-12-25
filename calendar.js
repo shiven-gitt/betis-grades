@@ -70,6 +70,15 @@ const Calendar = (() => {
     : `<div class="ev${e.exam ? ' ex' : ''}" style="--h:${e.c.tint}"><button class="ln" data-ev="${i}" aria-expanded="${open === i}"><time class="n">${clock(e.a)}<small>${half(e.a)}</small></time><span><b>${esc(e.c.name)}</b><small>${e.exam ? `${e.exam}, until ${clock(e.b)}` : `${KIND[e.k]}${e.b - e.a > 1 ? `, until ${clock(e.b)}` : ''}${e.room ? ', room ' + e.room : ''}`}</small>${e.clash ? `<small class="bad">Same time as ${esc(e.clash)}</small>` : ''}</span>${!e.exam && many(e) ? `<em class="n">${e.sec}</em>` : ''}</button>${open === i ? more(e) : ''}</div>`;
   const many = e => e.c.sec.filter(s => s[0][0] === e.k).length > 1;
   const when = at => { const h = hours(at), by = new Map(); for (const [d, x] of h) by.set(d, [...(by.get(d) || []), x]); return [...by].map(([d, x]) => `${DAYS[d].slice(0, 3)} ${clock(Math.min(...x))}${x.length > 1 ? ' to ' + clock(Math.max(...x) + 5 / 6) : ''}`).join(', '); };
+  /* "M W 10 am, Th 4 pm": the lectures in a few letters, for the lists */
+  const DAY = ['M', 'T', 'W', 'Th', 'F', 'S'], oclock = h => `${(h + 11) % 12 + 1} ${half(h)}`;
+  function brief(sec) {
+    const k = sec.some(s => s[0][0] === 'L') ? 'L' : sec[0]?.[0][0], a = sec.filter(s => s[0][0] === k), each = new Set(a.map(s => s[1])); if (each.size !== 1 || !hours(a[0][1]).length) return a.length > 1 ? `${a.length} sections` : '';
+    const by = new Map(); for (const [d, h] of hours(a[0][1])) by.set(h, [...(by.get(h) || []), d]);
+    /* hours that follow one another on the same days are one block */
+    const out = []; for (const [h, ds] of [...by].sort((x, y) => x[0] - y[0])) { const p = out.at(-1), key = ds.join(); if (p && p.key === key && p.to === h) p.to = h + 1; else out.push({key, ds, h, to: h + 1}); }
+    return out.sort((x, y) => x.ds[0] - y.ds[0]).map(o => `${o.ds.map(d => DAY[d]).join(' ')} ${oclock(o.h)}${o.to - o.h > 1 ? ' to ' + oclock(o.to) : ''}`).join(', ');
+  }
   function more(e) {
     if (e.exam) return `<div class="secs"><p>${short(e.c.mid?.on || day)}${e.c.comp ? ` midsem, ${short(e.c.comp.on)} compre` : ' midsem'}</p></div>`; const all = e.c.sec.filter(s => s[0][0] === e.k); if (all.length === 1) return `<div class="secs"><p>${esc(e.who || '')}${e.who ? '<br>' : ''}${when(all[0][1])}</p></div>`;
     const busy = new Map(); for (const c of list) for (const k in c.pick) if (!(c === e.c && k === e.k)) hours(c.pick[k][1]).forEach(x => busy.set(x.join(), c.name));
@@ -154,13 +163,19 @@ const Calendar = (() => {
 
   return {
     title: 'Calendar', ics,
+    /* a course as this semester's timetable has it, for its page and for the lists; null if it does not run */
+    about(code) { return this.facts()(code); },
+    facts() { gather(); return code => {
+      const t = T && !T.stale && T.c[code]; if (!t) return null; const paper = x => x && `${short(x.on)}, ${clock(x.at[0])} ${half(x.at[0])}`;
+      return {brief: brief(t[2]), mid: paper(exam(t[0])), comp: paper(exam(t[1])), mine: list.some(c => c.code === code), sec: Object.entries(KIND).map(([k, name]) => ({k, name, all: t[2].filter(s => s[0][0] === k).map(s => ({id: s[0], when: when(s[1]), who: s[3]}))})).filter(x => x.all.length)};
+    }; },
     /* for choosing an elective: what it would run into. Its papers first, then hours that no choice of sections avoids */
     guard() {
       gather(); if (!T || T.stale) return () => null; const base = arrange(list.map(c => ({...c}))), busy = c => { const m = new Map(); for (const o of list) for (const k in o.pick) hours(o.pick[k][1]).forEach(x => m.set(x.join(), o.name)); for (const k of new Set(c.sec.map(s => s[0][0]))) { const h = c.sec.filter(s => s[0][0] === k).map(s => hours(s[1]).map(x => m.get(x.join())).find(Boolean)); if (h.every(Boolean)) return h[0]; } return null; };
       return code => {
-        const t = T.c[code]; if (!t || list.some(c => c.code === code)) return null; const it = {code, name: '', mid: exam(t[0]), comp: exam(t[1]), sec: t[2]};
-        for (const c of list) for (const k of ['mid', 'comp']) if (it[k] && c[k] && c[k].on === it[k].on && c[k].at[0] === it[k].at[0]) return `Exam at the same time as ${c.name}`;
-        if (base) return busy(it) ? `Same hours as ${busy(it)}` : null; const r = arrange([...list.map(c => ({...c})), it]); return r == null ? null : `Same hours as ${busy(it) || r || 'your classes'}`;
+        const t = T.c[code]; if (!t || list.some(c => c.code === code)) return null; const it = {code, name: '?', mid: exam(t[0]), comp: exam(t[1]), sec: t[2]};
+        for (const c of list) for (const k of ['mid', 'comp']) if (it[k] && c[k] && c[k].on === it[k].on && c[k].at[0] === it[k].at[0]) return `Exam clash with ${c.name}`;
+        if (base) return busy(it) ? `Hours clash with ${busy(it)}` : null; const r = arrange([...list.map(c => ({...c})), it]); return r == null ? null : `Hours clash with ${busy(it) || (r !== '?' && r) || 'your classes'}`;
       };
     },
     show(body) {

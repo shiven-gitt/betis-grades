@@ -16,7 +16,7 @@ const Degree = (() => {
   function box(x) {
     /* electives of finished semesters that nobody has named yet come first */
     const ask = x.holes.filter(h => h.i < D.at), from = [...new Set(ask.map(h => h.id))], all = x.all, credit = ask.length ? `<i class="cr ask">${ask.length} to name from ${from.length < 3 ? from.join(' and ') : from[0] + ' on'}</i>` : `<i class="cr">${x.earned >= x.need[1] ? credits(x.earned) : `${x.earned} of ${x.need[1]} credits`}</i>`;
-    const body = open !== x.k ? '' : `<div class="in">${x.list.map(c => got(c)).join('')}${x.holes.map(h => `<div class="got hole"><span><small>${h.id ? place(h.id) : credits(3)}</small><b>${h.id && h.i < D.at ? 'Not named yet' : 'Not chosen yet'}</b></span><button ${h.id ? `data-fill="${h.id}" data-row="${h.row}" data-kind="${x.k}"` : `data-new="${x.k}" aria-haspopup="listbox"`}>Choose</button></div>`).join('')}</div>`;
+    const body = open !== x.k ? '' : `<div class="in">${x.list.map(c => got(c)).join('')}${x.holes.map(h => `<div class="got hole"><span><small>${h.id ? place(h.id) : credits(3)}</small><b>${h.id && h.i < D.at ? 'Not named yet' : 'Not chosen yet'}</b></span><button ${h.id ? `data-fill="${h.id}" data-row="${h.row}" data-kind="${x.k}"` : `data-new="${x.k}" aria-haspopup="listbox"`}>Choose</button></div>`).join('')}${x.left && Plan.running ? `<button class="pill wide" data-fit="${x.k}">See what fits ${Plan.here()}</button>` : ''}</div>`;
     return `<div class="rqs" data-key="${x.k}">${head(x.k, x.name, SHORT[x.k] + credit, x.done, 'of ' + all, cells(x.list, all, ask.length))}${body}</div>`;
   }
   function minor() {
@@ -56,7 +56,7 @@ const Degree = (() => {
   const events = {
     click(e) {
       const q = s => e.target.closest(s), fill = q('[data-fill]'), add = q('[data-new]'), has = q('[data-has]'), to = q('[data-go]'), free_ = q('[data-take]'), set = q('#setminor'), h = q('.rq[data-k]');
-      if (fill) return Semester.name(+fill.dataset.row, fill.dataset.fill, fill.dataset.kind);
+      if (q('[data-fit]')) return browse(q('[data-fit]').dataset.fit); if (fill) return Semester.name(+fill.dataset.row, fill.dataset.fill, fill.dataset.kind);
       if (add) return Pop.open(add, Semester.terms({}), id => { Semester.make(id); Semester.add(id, add.dataset.new); }, Plan.now());
       if (has) return options(has, has.dataset.has); if (to) { const c = D.all.get(to.dataset.go); return Semester.open(c.row, c.id); }
       if (free_) { const codes = free_.dataset.take.split('|'); return Pop.open(free_, Semester.terms({c: codes[0]}), id => take(codes, id), Plan.now()); }

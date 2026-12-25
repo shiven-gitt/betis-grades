@@ -157,7 +157,7 @@ const Semester = (() => {
   function who() {
     const me = Plan.me, b = Plan.order(me.b.length ? me.b : picks), y0 = Plan.term()[0], years = Array.from({length: 6}, (_, i) => y0 - 5 + i);
     $('cg').innerHTML = `<div id="who"><label class="idbox glass"><input id="myid" placeholder="ID, like 2024B1A4" maxlength="14" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="BITS ID"></label><p>Your ID fills in every semester. Only the year and branches in it are kept, on this device.</p>
-<div id="years"${b.length || asking ? '' : ' hidden'}><h2>${b.length ? degree(b) + ', joined in' : 'Joined in'}</h2><div class="yr">${years.map(y => `<button data-y="${y}"${y === me.y ? ' aria-current="true"' : ''}>${y}</button>`).join('')}</div></div><button id="noid"${b.length || asking ? ' hidden' : ''}>Without an ID</button>${me.y ? '<button id="wipe">Clear all grades</button>' : ''}</div>`;
+<div id="years"${b.length || asking ? '' : ' hidden'}><h2>${b.length ? degree(b) + ', joined in' : 'Joined in'}</h2><div class="yr">${years.map(y => `<button data-y="${y}"${y === me.y ? ' aria-current="true"' : ''}>${y}</button>`).join('')}</div></div><button id="noid"${b.length || asking ? ' hidden' : ''}>Without an ID</button><button id="fromdev">Copy from another device</button>${me.y ? '<button id="wipe">Clear all grades</button>' : ''}</div>`;
   }
   function become(y, b) { Plan.join(y, b); asking = false; cur = null; if (!picks.length) { const p = b.filter(d => depts.includes(d)); if (p.length) { picks = p; store.set('prism-branches', picks); } } $('myid')?.blur(); scrollTo(0, 0); render(); window.enter(0); }
 
@@ -204,7 +204,7 @@ const Semester = (() => {
       if (q('.cue[data-go=pick]')) { aimSlot(i); return $('myadd').focus({preventScroll: true}); }
       if (q('.cue [data-c]')) { const c = q('[data-c]').dataset.c; edit(r => { r[i].c = c; r[i].u = Plan.units(c); }); T = Plan.tally(); list(); sums(); return unfold(i, true); }
       if (q('#setgoal')) { Plan.me.goal = T.last ? Math.min(10, Math.ceil(T.last.at * 2 + .2) / 2) : 9; Plan.save(); sums(); anim($('mygoal'), {opacity: 0, transform: 'translateY(14px)'}, BOUNCY); const g = $('mygoal').querySelector('input'); g.focus({preventScroll: true}); return g.select(); }
-      if (q('#whoami')) { who(); scrollTo(0, 0); return enter(0); } if (q('#noid')) { asking = true; who(); return enter(0); }
+      if (q('#whoami')) { who(); scrollTo(0, 0); return enter(0); } if (q('#noid')) { asking = true; who(); return enter(0); } if (q('#fromdev')) return Pass.open('scan');
       const y = q('[data-y]'); if (y) return become(+y.dataset.y, asking ? [] : Plan.me.b.length ? Plan.me.b : picks);
       if (q('#wipe')) { const b = q('#wipe'); if (b.dataset.sure) { Plan.me.s = {}; Plan.me.goal = Plan.me.by = null; Plan.save(); cur = null; main(); return enter(0); } b.dataset.sure = 1; b.textContent = 'Tap again to clear every grade'; }
     },

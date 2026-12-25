@@ -11,10 +11,32 @@ const Plan = (() => {
   const POINTS = [10, 9, 8, 7, 6, 5, 4, 2], NC = 8;         /* A to E: Bulletin 2025-26, page 472. NC, not cleared, has no points and stays out of the CGPA */
   const PLAIN = new Set(['BITS F225', 'BITS K101']);        /* graded GOOD or POOR, so never in the CGPA: Bulletin IV-2 */
   const MSC = ['BIO', 'CHEM', 'ECON', 'MATH', 'PHY', 'SNS'], KEY = 'prism-plan';
-  let me = null, lib = null, rest = [], other = {}, twin = {}, sets = {}, busy = null, table = null, coming = null;
+  let me = null, lib = null, rest = [], other = {}, twin = {}, sets = {}, busy = null, table = null, coming = null, was = {};
 
-  const mine = () => me ??= {y: null, b: [], goal: null, by: null, s: {}, t: {}, d: [], ...store.get(KEY, {})};
-  const save = () => store.set(KEY, me);
+  const blank = {y: null, b: [], goal: null, by: null, s: {}, t: {}, d: []};
+  const mine = () => { if (!me) { me = {...structuredClone(blank), ...store.get(KEY, {})}; was = prints(); } return me; };
+  /* the parts of the details; each remembers the minute it last changed (e), so that two devices can be brought together part by part */
+  const parts = m => ({who: [m.y, m.b], goal: [m.goal, m.by], minor: m.minor || null, as: m.as || {}, t: m.t, d: m.d, m: m.m || {}, ...Object.fromEntries(Object.entries(m.s).map(([k, v]) => ['s' + k, v]))});
+  const prints = () => Object.fromEntries(Object.entries(parts(me)).map(([k, v]) => [k, JSON.stringify(v)])), minute = () => Math.floor((Date.now() - Date.UTC(2026, 11, 1)) / 6e4);
+  const save = () => { mine(); const p = prints(); for (const k of new Set([...Object.keys(p), ...Object.keys(was)])) if (p[k] !== was[k]) (me.e ??= {})[k] = minute(); was = p; store.set(KEY, me); hold(); };
+  /* browsers may clear what a site saved once space runs low or after weeks away; this asks them not to. Firefox would show a question, so it is left alone */
+  let held = false; const hold = () => { if (held || /Firefox/.test(navigator.userAgent)) return; held = true; navigator.storage?.persist?.().catch(() => {}); };
+  /* details from another device. both: of each part the later change stays, and nothing typed on either side is lost; otherwise they replace the ones here */
+  function take(o, both) {
+    mine(); if (!both) me = {...structuredClone(blank), ...o}; else {
+      const a = parts(me), b = parts(o), ta = me.e || {}, tb = o.e || {}, hollow = v => v == null || (Array.isArray(v) ? v.every(x => x == null || x.length === 0) : typeof v === 'object' && !Object.keys(v).length), e = {...ta};
+      for (const k of new Set([...Object.keys(a), ...Object.keys(b), ...Object.keys(tb)])) {
+        const d = (tb[k] || 0) - (ta[k] || 0); if (d > 0) e[k] = tb[k];
+        if (k === 't' || k === 'm' || k === 'as') me[k] = d >= 0 ? {...a[k], ...b[k]} : {...b[k], ...a[k]};
+        else if (k === 'd') me.d = [...a.d, ...b.d.filter(x => !a.d.some(y => y.on === x.on && y.t === x.t))];
+        else if (d > 0 || (!d && !hollow(b[k]))) { const v = b[k]; if (k === 'who') [me.y, me.b] = v; else if (k === 'goal') [me.goal, me.by] = v; else if (k === 'minor') me.minor = v; else if (v) me.s[k.slice(1)] = v; else delete me.s[k.slice(1)]; }
+      }
+      me.e = e; me.id = o.id;
+    }
+    me.old = 1; was = prints(); store.set(KEY, me); hold();
+  }
+  /* the CGPA of any set of details, and how many courses have a grade */
+  function peek(o) { mine(); const keep = me; me = {...structuredClone(blank), ...o}; try { const T = tally(); return {at: T.last?.at ?? null, n: T.list.reduce((n, s) => n + s.rows.filter(x => x.g != null).length, 0)}; } finally { me = keep; } }
   const load = () => busy ??= Promise.all(['plan', 'more'].map(f => fetch(f + '.json' + (window.REL ? REL[f] : '')).then(r => r.ok ? r.json() : Promise.reject()))).then(([p, m]) => {
     rest = m.map(([code, name, credits]) => ({code, name, credits, find: lookup(code, name || code, NAMES[code.split(' ')[0]] || '')})); rest.forEach(c => other[c.code] = c); lib = p;
     for (const g of p.same) { const a = g.split('|'); a.forEach(c => twin[c] = a); } sets = {summer: new Set(unpack(p.summer).flatMap(twins)), off: new Set(p.off.flatMap(twins))}; for (const k in p.el) sets[k] = new Set(unpack(p.el[k])); carry();
@@ -135,7 +157,9 @@ const Plan = (() => {
     for (const x of boxes) { x.units = u(x); x.left = wants(x); x.all = n(x) + x.left; const d = x.list.filter(c => c.st === 'done'); x.done = d.length; x.earned = sum(d, c => c.u); x.holes = take(x === h ? ['h', 'oh'] : x === o ? ['o', 'oh'] : [x.k], x.left); }
     /* a few dual charts print more places for one degree than it needs and fewer for the other */
     for (const x of own) if (known) { x.holes = x.holes.map(p => p.id ? p : slots.splice(0, 1)[0] || p).sort((p, q) => (p.i ?? 99) - (q.i ?? 99)); }
-    return {known, boxes, extra, at: T.list.findIndex(s => s.id === now()), minor: lib.minors[me.minor] ? minor(me.minor, all, core) : null, off: offshoot(all), all, core};
+    /* the courses of a minor have their own row; the limit on extra electives is about the degree, and no rule ties it to a minor */
+    const m = lib.minors[me.minor] ? minor(me.minor, all, core) : null; if (m) extra.list = extra.list.filter(c => !m.got.some(x => x.hit === c));
+    return {known, boxes, extra, at: T.list.findIndex(s => s.id === now()), minor: m, off: offshoot(all), all, core};
   }
   /* a minor: its core and electives, at most two of them named courses of the degree and at most one a project: IV-129 */
   function minor(name, all, core) {
@@ -168,6 +192,8 @@ const Plan = (() => {
     return hit.filter(x => x[1] < 5 || !near).sort((a, b) => (ok ? !!ok(b[0]) - !!ok(a[0]) : 0) || a[1] - b[1] || lead(a[0]) - lead(b[0]) || a[0].code.localeCompare(b[0].code)).map(x => x[0]);
   }
 
-  return {POINTS, PLAIN, NC, load, loadTable, get table() { return table; }, /* codes that run this semester, if the timetable is this semester's */ get running() { const [y, h] = term(); return table && table.year === y && table.sem === h ? table.c : null; }, save, read, join, ids, now, here, long, term, today, isSummer, yearOf, summerOf, span, school, summer, sem, put, tally, settle, full, counts, letter, units, name, real, info, find, label, order, twins, canon, degree,
+  return {POINTS, PLAIN, NC, load, loadTable, get table() { return table; }, /* codes that run this semester, if the timetable is this semester's */ get running() { const [y, h] = term(); return table && table.year === y && table.sem === h ? table.c : null; }, save, take, peek, read, join, ids, now, here, long, term, today, isSummer, yearOf, summerOf, span, school, summer, sem, put, tally, settle, full, counts, letter, units, name, real, info, find, label, order, twins, canon, degree,
+    /* would this course do for a slot of that kind */
+    suits: (k, c) => k === 'o' || k === 'oh' || !!fits[k]?.({code: c}),
     get minors() { return lib ? Object.keys(lib.minors) : []; }, get ran() { return sets.summer; }, once: c => !STATION.test(c) && !PROJECT.test(c) && !/thesis|seminar|project/i.test(info(c)?.name || ''), get me() { return mine(); }, get ready() { return !!lib; }};
 })();

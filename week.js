@@ -144,7 +144,7 @@ const Week = (() => {
   function lay(way = 0) {
     const c = it(), x = Plan.sem(Plan.here()).rows.find(r => r.c === on); if (!x) return S.close(); part = c && c.pick[part] ? part : c && (choices(c).find(k => ghosts(c, k).length) || choices(c)[0] || Object.keys(c.pick)[0]); const next = c && after(c);
     S.title.className = Plan.name(x).length > 32 ? 'long' : ''; S.title.innerHTML = `<small>${esc(on)}<i class="cr">${credits(x.u)}</i></small>${esc(Plan.name(x))}`;
-    S.inside.innerHTML = `${c ? `<div class="tt mini_"></div><div class="pks">${Object.keys(KIND).filter(k => c.pick[k]).map(k => picker(c, k)).join('')}</div>` : '<p class="quiet">This one is not in the timetable, so it has no fixed hours.</p>'}<button class="pill solid go" data-do="${next ? 'next' : 'done'}">${next ? 'Next: ' + esc(brisk(next)) : 'Done'}</button><div class="foot2"><button data-do="grades">Grades</button><button data-do="drop">Remove from ${Plan.here()}</button></div>`;
+    S.inside.innerHTML = `${c ? `<div class="tt mini_"></div><div class="pks">${Object.keys(KIND).filter(k => c.pick[k]).map(k => picker(c, k)).join('')}</div>` : '<p class="quiet">This one is not in the timetable, so it has no fixed hours.</p>'}<button class="pill solid onward" data-do="${next ? 'next' : 'done'}">${next ? 'Next: ' + esc(brisk(next)) : 'Done'}</button><div class="foot2"><button data-do="grades">Grades</button><button data-do="drop">Remove from ${Plan.here()}</button></div>`;
     if (!c) return; Object.keys(c.pick).forEach(k => tell(c, k)); rowed = 0; small(c);
     if (way) [S.title, ...S.inside.children].forEach((e, i) => anim(e, {opacity: 0, transform: `translateX(${way * 60}px)`}, SNAPPY, i * 26));
   }
